@@ -1,4 +1,4 @@
-# 密码集 1.0.6 ｜ 个人版
+# 密码集 1.0.7 ｜ 个人版
 
 密码集是一款在个人 NAS 上运行的网页密码管理器。电脑与手机共用一个加密库，支持 Linux AMD64，只需一个 Docker 容器。
 
@@ -11,7 +11,7 @@
 在仓库根目录执行以下命令。使用预制部署包时，请直接看下方导入镜像的步骤。
 
 ```sh
-docker build --platform linux/amd64 -t mimaji:1.0.6 .
+docker build --platform linux/amd64 -t mimaji:1.0.7 .
 docker compose up -d
 ```
 
@@ -20,7 +20,7 @@ docker compose up -d
 ## 从旧版更新
 
 1. 在「导入与备份」中下载当前加密备份，再从 NAS 单独备份原有数据。确认旧容器的 /data 使用哪个卷或主机目录。自定义挂载、证书、端口和访问码配置都要保留。
-2. 将新版部署包解压到独立目录并加载镜像。用原项目的 Compose 文件，**只把 image 改为 mimaji:1.0.6**。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
+2. 将新版部署包解压到独立目录并加载镜像。用原项目的 Compose 文件，**只把 image 改为 mimaji:1.0.7**。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
 3. 重新连接时仍使用原有设备访问码和主密码。核对账号后再使用。新版本增加手动图标选择，若用早期版本重新保存数据，选择的图标可能会重置为自动。
 
 ## 手机端操作
@@ -28,7 +28,8 @@ docker compose up -d
 | 入口 | 可以做什么 |
 | --- | --- |
 | 我的 → 安全检查 | 原地展开风险原因，点铅笔直接修改。点账号进入详情，再返回会保留展开位置。 |
-| 我的 → 回收站 | 原地查看已删除记录，点「恢复」直接还原。永久删除放在详情中，需要再次确认。 |
+| 编辑密码 → 分组 | 从下拉框选择已有分组，或选「新建分组」输入一次。保存后新分组会自动出现在分组列表。 |
+| 我的 → 回收站 | 原地查看已删除记录，点「恢复」直接还原。展开回收站后可以清空全部记录，执行前会显示条数并要求确认。 |
 | 我的 → 导入与备份、设置 | 在底部弹窗操作。左箭头返回上一步，右上角关闭整个弹窗。导入、设置保存后仍停在「我的」。 |
 | 密码 → 选择 | 在当前搜索和筛选结果中多选、全选，统一分组、收藏或移至回收站。取消确认仍保留勾选。 |
 | 密码 → 筛选与排序 | 按资料类型和排序方式筛选，点类型标签旁的 × 清除条件。账号列表支持左滑操作、长按复制、点右侧图标复制密码。 |
@@ -39,11 +40,11 @@ docker compose up -d
 
 编辑记录时可按名称或网站域名自动匹配图标，也可以手动选用 248 个本地品牌图标或 12 个文字标识。图标仅便于辨认，不代表网站可信。
 
-手机交互预览可直接在电脑浏览器体验。预览只使用虚构账号，刷新后会还原。真实数据请在 NAS 正式网页中录入。
+清空回收站会从当前密码库永久移除记录，NAS 保存的历史备份可能仍包含旧数据。手机交互预览可直接在电脑浏览器体验。预览只使用虚构账号，刷新后会还原。真实数据请在 NAS 正式网页中录入。
 
 ## 快速预览
 
-使用部署包时，可在电脑上打开随附的「密码集-1.0.6-界面预览.html」。只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。正式服务的连接页也有「浏览演示库」。
+使用部署包时，可在电脑上打开随附的「密码集-1.0.7-界面预览.html」。只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。正式服务的连接页也有「浏览演示库」。
 
 ## 1　导入镜像
 
@@ -51,8 +52,8 @@ docker compose up -d
 
 ```sh
 sha256sum -c SHA256SUMS.txt
-docker load -i mimaji-1.0.6-linux-amd64.tar
-docker image inspect mimaji:1.0.6 --format '{{.Os}}/{{.Architecture}}'
+docker load -i mimaji-1.0.7-linux-amd64.tar
+docker image inspect mimaji:1.0.7 --format '{{.Os}}/{{.Architecture}}'
 docker compose up -d
 docker compose ps
 curl -fsS http://127.0.0.1:17890/healthz
@@ -64,7 +65,7 @@ curl -fsS http://127.0.0.1:17890/healthz
 
 ```sh
 docker volume create mimaji_data
-docker run -d --name mimaji --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:17890:8080 -v mimaji_data:/data mimaji:1.0.6
+docker run -d --name mimaji --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:17890:8080 -v mimaji_data:/data mimaji:1.0.7
 ```
 
 镜像的运行用户为 10001:10001。默认命名卷 mimaji_data 挂载到 /data。若改成主机文件夹，请使用空的专用目录，将写权限授予该 UID 和 GID，勿对整个 NAS 目录递归改权限。一个目录只运行一个实例。不要把数据目录作为网页目录或公共共享目录。容器为最小化镜像，不含 shell、cat 或包管理器。

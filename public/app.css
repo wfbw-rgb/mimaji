@@ -1839,6 +1839,15 @@ dialog #notice {
   .panelResults {
     padding: 0 8px 6px 16px;
   }
+  .trashActions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 7px 4px 8px;
+  }
+  .trashActions .quiet {
+    min-height: 42px;
+    padding-inline: 14px;
+  }
   .panelResults[hidden] {
     display: none;
   }

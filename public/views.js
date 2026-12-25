@@ -56,7 +56,7 @@ function draw() {
       '</main><section id="detail"></section>'
     : `<aside>${sidebar()}</aside>
  <main class="listpane"><div class="listhead"><div class="row spaced"><button class="mob ib" data-a="menu" aria-label="分类菜单">${I('Menu', 22)}</button>
- <h1 class="clip">${esc(pageName())}</h1><span id="count"></span><div class="grow"></div>${privacyButton() + btn('sort', 'ArrowDownUp', '排序', 'ib sort') + btn('add', 'Plus', '新增密码', 'plus ib')}</div>
+ <h1 class="clip">${esc(pageName())}</h1><span id="count"></span><div class="grow"></div>${(mode === 'trash' && subset('trash').length ? action('clearTrash', '清空', 'quiet danger', 'Trash2') : '') + privacyButton() + btn('sort', 'ArrowDownUp', '排序', 'ib sort') + btn('add', 'Plus', '新增密码', 'plus ib')}</div>
  <div class="search">${I('Search', 17)}<input id="query" type="search" placeholder="搜索密码、账号或网站" value="${esc(q)}" autocapitalize="off" autocomplete="off" aria-label="搜索密码"><kbd>⌘ K</kbd></div></div>
  <section id="records"></section>
  <div class="mob dock">${
@@ -262,7 +262,7 @@ function option(a, t, i, v = '', cls = '') {
 function settings() {
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.6</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.7</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',

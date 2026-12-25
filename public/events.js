@@ -9,9 +9,11 @@ function edit(d = empty(), isNew = false) {
   if (mobile.matches && isNew && tabCode(mode) === 'home' && kindFilter && !d.platform)
     d.kind = kindFilter;
   if (isNew && mode.startsWith('g:')) d.group = mode.slice(2);
-  const groupList = groupNames()
-    .map((v) => '<option value="' + esc(v) + '"></option>')
-    .join('');
+  const groupChoices = [
+    ['', '不分组'],
+    ...groupNames().map((v) => ['group:' + v, v]),
+    ['__new_group__', '＋ 新建分组…'],
+  ];
   modal(
     isNew ? '新增密码' : '编辑密码',
     brandEditor(d) +
@@ -27,16 +29,16 @@ function edit(d = empty(), isNew = false) {
       ) +
       input('link', '网站', d.link, 'https://') +
       '<div class="grid">' +
-      input('group', '分组', d.group, '输入或选择') +
-      '<datalist id="groups">' +
-      groupList +
-      '</datalist>' +
+      select('groupChoice', '分组', groupChoices, d.group ? 'group:' + d.group : '') +
       select(
         'kind',
         '资料类型',
         types.map((t) => [t, t]),
         d.kind,
       ) +
+      '</div>' +
+      '<div id="newGroupWrap" class="newGroupWrap" hidden>' +
+      input('newGroup', '新分组名称', '', '例如 家庭、工作') +
       '</div>' +
       input('totp', '动态验证码密钥', d.totp, 'Base32 或 otpauth://', 'password') +
       `<label class="input"><span>备注</span><textarea id="note" rows="3" placeholder="添加备注">${esc(d.note)}</textarea></label>` +
@@ -71,7 +73,6 @@ function edit(d = empty(), isNew = false) {
         'platform',
         'user',
         'link',
-        'group',
         'kind',
         'totp',
         'name',
@@ -80,6 +81,14 @@ function edit(d = empty(), isNew = false) {
         'state',
       ])
         r[k] = val(k).trim();
+      const groupChoice = val('groupChoice');
+      r.group =
+        groupChoice === '__new_group__'
+          ? val('newGroup').trim()
+          : groupChoice.startsWith('group:')
+            ? groupChoice.slice(6)
+            : '';
+      if (groupChoice === '__new_group__') need(r.group, '请输入新分组名称');
       r.icon = val('brandId');
       r.note = val('note');
       r.pass = val('pass');
@@ -148,9 +157,16 @@ function edit(d = empty(), isNew = false) {
   );
   editorSource = { d, isNew };
   chooseBrand();
-  $('#group').setAttribute('list', 'groups');
+  $('#newGroupWrap').hidden = $('#groupChoice').value !== '__new_group__';
   sheet.querySelector('.formbody').oninput = () => (dirty = true);
   sheet.querySelector('.formbody').onchange = (e) => {
+    if (e.target.id === 'groupChoice') {
+      const creating = e.target.value === '__new_group__';
+      $('#newGroupWrap').hidden = !creating;
+      dirty = true;
+      if (creating) $('#newGroup').focus();
+    }
+    if (e.target.id === 'newGroup') dirty = true;
     if (e.target.type === 'checkbox')
       e.target
         .closest('.custom')
@@ -468,6 +484,28 @@ async function run(a, v, b) {
             () => (opened = false),
           ),
       );
+    case 'clearTrash': {
+      const count = db.rows.filter((x) => x.trash).length;
+      if (!count) return toast('回收站已经是空的');
+      return modal(
+        '清空回收站？',
+        info(`将永久删除回收站中的 ${count} 条记录，此操作无法撤销。NAS 历史备份中可能仍保留这些记录。`) +
+          info('建议先确认重要记录已恢复或已备份。'),
+        action('close', '取消', 'secondary') +
+          action('confirmClearTrash', '永久清空', 'primary red', 'Trash2'),
+      );
+    }
+    case 'confirmClearTrash': {
+      const count = db.rows.filter((x) => x.trash).length;
+      return commit(
+        { ...db, rows: db.rows.filter((x) => !x.trash) },
+        `已清空回收站（${count} 条）`,
+        () => {
+          activePanel = 'trash';
+          opened = false;
+        },
+      );
+    }
   }
 }
 document.addEventListener('click', async (e) => {

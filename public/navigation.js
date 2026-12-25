@@ -158,9 +158,12 @@ function panelContent(id, items) {
 function toolPanel(id, title, icon) {
   const items = subset(id).sort((a, b) => (id === 'trash' ? b.trash - a.trash : b.changed - a.changed));
   const on = activePanel === id;
+  const clear = id === 'trash' && items.length
+    ? '<div class="trashActions">' + action('clearTrash', '清空回收站', 'quiet danger', 'Trash2') + '</div>'
+    : '';
   return `<section class="fold ${id}"><button class="profileLine" data-a="expand" data-v="${id}" aria-expanded="${on}" aria-controls="panel-${id}"><i>${I(icon, 19)}</i><span class="grow">${title}</span>
  <small class="${id === 'risk' && items.length ? 'caution' : ''}">${items.length ? items.length + (id === 'risk' ? ' 项待检查' : ' 条') : id === 'risk' ? '暂无异常' : '空'}</small>${I('ChevronDown', 17)}</button>
- <div id="panel-${id}" class="panelResults" ${on ? '' : 'hidden'}>${on ? panelContent(id, items) : ''}</div></section>`;
+ <div id="panel-${id}" class="panelResults" ${on ? '' : 'hidden'}>${on ? clear + panelContent(id, items) : ''}</div></section>`;
 }
 function expandPanel(id) {
   const row = $('[data-a=expand][data-v="' + id + '"]');
@@ -189,7 +192,7 @@ function mePage() {
  <h4>安全与恢复</h4><div class="menucard">${toolPanel('risk', '安全检查', 'ShieldCheck') + toolPanel('trash', '回收站', 'Trash2')}</div>
  <h4>数据与偏好</h4><div class="menucard">${profileLink('backup', '导入与备份', 'Archive', '') + profileLink('settings', '设置', 'Settings', db.timeout + ' 分钟自动锁定')}</div>
  ${action('lock', demo ? '退出演示' : '立即锁定', 'secondary wide locknow', demo ? 'LogOut' : 'LockKeyhole')}
- <div class="edition">密码集 1.0.6 · 个人版</div>`;
+ <div class="edition">密码集 1.0.7 · 个人版</div>`;
 }
 function mobileHead() {
   const gen = mode === 'generator',
