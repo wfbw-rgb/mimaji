@@ -150,11 +150,14 @@ function getVal(d, k) {
 }
 function field(d, k, t, secret = false, href = '') {
   let v = getVal(d, k);
+  const target = k === 'link' ? siteFor(d) : '';
+  const inferred = !v && !!target;
+  if (inferred) v = target;
   if (!v) return '';
   let hidden = db.privacy,
     mask = hidden ? '••••••••••••' : esc(v);
-  let openable = !hidden && href && /^https?:\/\//i.test(href) && !/[?#]/.test(href);
-  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'ExternalLink', '在新标签页打开网站', 'ib', href) : ''}${btn('copy', 'Copy', '复制' + t, 'ib', k)}</div>`;
+  let openable = !hidden && !!(target || websiteUrl(href));
+  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden && !inferred ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'ExternalLink', '在新标签页打开网站', 'ib', target || websiteUrl(href)) : ''}${!inferred ? btn('copy', 'Copy', '复制' + t, 'ib', k) : ''}</div>`;
 }
 function detail() {
   if (mobile.matches && !opened) {
@@ -259,7 +262,7 @@ function option(a, t, i, v = '', cls = '') {
 function settings() {
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.4</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.5</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',

@@ -128,6 +128,17 @@ const china = {
   cloudflare: 'cloudflare.com',
   figma: 'figma.com',
 };
+// Keep every known Chinese alias selectable even when no brand SVG is bundled.
+// These local text badges make matching deterministic and work offline.
+const badgeColors = ['#1677ff', '#e64040', '#0b9c78', '#7848d8', '#e58722', '#2878bd', '#c13e79'];
+for (const [id, names] of Object.entries(china)) {
+  if (Object.hasOwn(catalog, id)) continue;
+  const title = names.split('|')[0];
+  const han = Array.from(title.match(/[\u4e00-\u9fff]{1,2}/)?.[0] || '');
+  const badge = han.length ? han.join('') : id.slice(0, 2).toUpperCase();
+  const color = badgeColors[Object.keys(catalog).length % badgeColors.length];
+  catalog[id] = [title, color, '', badge];
+}
 const fold = (s) =>
   s
     .normalize('NFKC')
@@ -160,6 +171,33 @@ function identify(r) {
     } catch {}
   }
   return aliases.get(fold(name)) || aliases.get(fold(name.split(/[\s·#(（\-_/|｜【]+/)[0])) || '';
+}
+function websiteUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  const candidate = raw.startsWith('//')
+    ? 'https:' + raw
+    : /^[a-z][a-z0-9+.-]*:/i.test(raw)
+      ? raw
+      : 'https://' + raw;
+  try {
+    const url = new URL(candidate);
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return '';
+    return url.href;
+  } catch {
+    return '';
+  }
+}
+function siteFor(r) {
+  const raw = String(r?.link || '').trim();
+  const saved = websiteUrl(raw);
+  if (saved) return saved;
+  if (raw) return '';
+  const id = identify(r);
+  const host = (china[id] || '')
+    .split('|')
+    .find((name) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(name));
+  return host ? websiteUrl(host) : '';
 }
 function brandText(id) {
   return (

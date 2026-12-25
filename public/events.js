@@ -408,10 +408,9 @@ async function run(a, v, b) {
     case 'copy':
       return copy(getVal(d, v), token, d);
     case 'openSite': {
-      const site = new URL(v);
-      if (!['https:', 'http:'].includes(site.protocol) || site.username || site.password)
-        return toast('网站地址无效');
-      const tab = window.open(site.href, '_blank', 'noopener,noreferrer');
+      const site = websiteUrl(v);
+      if (!site) return toast('网站地址无效');
+      const tab = window.open(site, '_blank', 'noopener,noreferrer');
       if (tab) tab.opener = null;
       return;
     }
