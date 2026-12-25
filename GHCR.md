@@ -14,7 +14,7 @@ GitHub Actions 在云端构建 Linux AMD64 镜像，启动临时空库并检查�
 
 1. 在仓库打开 **Actions → 发布密码集到 GHCR → Run workflow**。选择默认分支，再点 **Run workflow**。未看到按钮时先确认上一步的路径和分支，以及仓库 **Settings → Actions → General** 是否允许运行 GitHub Actions 和官方 checkout 操作。
 2. 工作流已声明 `contents: read` 和 `packages: write`，使用自动提供的 `GITHUB_TOKEN`。无需添加个人令牌到仓库 Secrets，也无需把默认工作流权限改为全局读写。
-3. 等全部步骤变绿。工作流会发布固定版本标签（如 `1.0.7`）和可跟踪的 `latest` 标签。公开仓库可直接从 NAS 拉取，无需登录 GHCR。
+3. 等全部步骤变绿。工作流会发布固定版本标签（如 `1.0.8`）和可跟踪的 `latest` 标签。公开仓库可直接从 NAS 拉取，无需登录 GHCR。
 4. 发生 `permission_denied: write_package` 时检查仓库的 Actions 权限。如果此前曾单独推送同名镜像，到对应包的 **Package settings → Manage Actions access** 给当前仓库写入权限。
 
 ## 3　开启 NAS 更新提示

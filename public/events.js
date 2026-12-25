@@ -228,6 +228,30 @@ async function run(a, v, b) {
   switch (a) {
     case 'showEventLog': return showEventLog();
     case 'clearLog': eventLog = []; localStorage.removeItem('mimaji-event-log'); dismiss(); return toast('日志已清空');
+    case 'clearLegacyInfo': {
+      const count = legacyInfoCount();
+      if (!count) return toast('当前密码库没有旧版原始说明或关联信息');
+      return modal(
+        '清除原始说明与关联信息',
+        info(`将从 ${count} 条记录中删除旧版原始说明和关联信息。`) +
+          info('账号、密码、备注、自定义字段、分组和密码历史都会保留。此操作无法撤销，请先确认。'),
+        action('close', '取消', 'secondary') +
+          action('confirmClearLegacyInfo', '确认清除', 'primary red', 'Trash2'),
+      );
+    }
+    case 'confirmClearLegacyInfo': {
+      const count = legacyInfoCount();
+      if (!count) return dismiss();
+      const rows = db.rows.map((r) => {
+        const clean = { ...r, refs: [] };
+        delete clean.legacyRaw;
+        return clean;
+      });
+      return commit(
+        { ...db, rows },
+        `已清除 ${count} 条记录的原始说明与关联信息`,
+      );
+    }
     case 'tab':
       return changeTab(v);
     case 'saved':

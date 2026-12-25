@@ -153,7 +153,7 @@ function field(d, k, t, secret = false, href = '') {
   const target = k === 'link' ? siteFor(d) : '';
   const inferred = !v && !!target;
   if (inferred) v = target;
-  if (!v) return '';
+  if (!v || (typeof v === 'string' && !v.trim())) return '';
   let hidden = db.privacy,
     mask = hidden ? '••••••••••••' : esc(v);
   let openable = !hidden && !!(target || websiteUrl(href));
@@ -260,9 +260,10 @@ function option(a, t, i, v = '', cls = '') {
   return `<button class="option ${cls}" data-a="${a}" data-v="${esc(v)}">${I(i)}<span class="grow">${esc(t)}</span>${I('ChevronRight', 15)}</button>`;
 }
 function settings() {
+  const legacyCount = legacyInfoCount();
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.7</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.8</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',
@@ -274,6 +275,9 @@ function settings() {
         ? info('演示库使用虚构数据，修改仅本次有效。')
         : option('change', '更换主密码', 'KeyRound') + option('logout', '断开此设备', 'LogOut')) +
         option('showEventLog', '查看操作及登录日志', 'List') +
+        (legacyCount
+          ? option('clearLegacyInfo', '清除旧版原始说明与关联信息', 'Trash2', '', 'danger')
+          : '') +
         action('togglePrivacy', db.privacy ? '显示全部' : '隐藏全部', 'quiet wide', db.privacy ? 'Eye' : 'EyeOff') +
         (mobile.matches ? '' : option('lock', demo ? '退出演示' : '立即锁定', 'LockKeyhole')),
     action('ok', '完成'),
