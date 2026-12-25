@@ -1,6 +1,6 @@
 services:
   mimaji:
-    image: "${MIMAJI_IMAGE:?请先在 .env 中填写 Actions 输出的 MIMAJI_IMAGE}"
+    image: ghcr.io/yuri95162/mimaji:latest
     platform: linux/amd64
     container_name: mimaji
     restart: unless-stopped

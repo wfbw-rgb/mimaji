@@ -35,6 +35,7 @@ jobs:
             exit 1
           fi
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:$version" >> "$GITHUB_ENV"
+          echo "IMAGE_LATEST=ghcr.io/${GITHUB_REPOSITORY,,}:latest" >> "$GITHUB_ENV"
 
       - name: 构建 Linux AMD64 镜像
         shell: bash
@@ -43,7 +44,8 @@ jobs:
           docker build --platform linux/amd64 \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            --tag "$IMAGE" .
+            --tag "$IMAGE" \
+            --tag "$IMAGE_LATEST" .
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$IMAGE")" = linux/amd64
 
       - name: 用临时空库检查容器启动和健康状态
@@ -67,16 +69,14 @@ jobs:
           mkdir -m 700 "$DOCKER_CONFIG"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io >/dev/null' EXIT
-          docker push "$IMAGE" | tee "$RUNNER_TEMP/push.log"
-          digest=$(awk '/digest: sha256:/{print $3}' "$RUNNER_TEMP/push.log" | tail -1)
+          docker push "$IMAGE"
+          docker push "$IMAGE_LATEST"
           {
             echo '### 密码集 · Linux AMD64'
-            printf '镜像版本 `%s`\n\n' "$IMAGE"
-            if [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-              IMAGE="${IMAGE%:*}@$digest"
-            fi
-            echo '复制下一行到 NAS 项目的 .env 文件中，替换原有的同名变量。'
-            echo '~~~ini'
-            echo "MIMAJI_IMAGE=$IMAGE"
+            printf '固定版本标签：`%s`\n\n' "$IMAGE"
+            printf 'NAS 更新检测跟踪标签：`%s`\n\n' "$IMAGE_LATEST"
+            echo '复制以下配置到 NAS Compose 项目的 mimaji 服务：'
+            echo '~~~yaml'
+            echo "image: $IMAGE_LATEST"
             echo '~~~'
           } >> "$GITHUB_STEP_SUMMARY"
