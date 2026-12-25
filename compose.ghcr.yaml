@@ -1,0 +1,17 @@
+services:
+  mimaji:
+    image: "${MIMAJI_IMAGE:?请先在 .env 中填写 Actions 输出的 MIMAJI_IMAGE}"
+    platform: linux/amd64
+    container_name: mimaji
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:17890:8080"
+    volumes:
+      - mimaji_data:/data
+volumes:
+  mimaji_data:
+    name: mimaji_data
