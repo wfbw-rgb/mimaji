@@ -1,0 +1,18 @@
+services:
+  mimaji:
+    image: mimaji:1.0.3
+    platform: linux/amd64
+    pull_policy: never
+    container_name: mimaji
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:17890:8080"
+    volumes:
+      - mimaji_data:/data
+volumes:
+  mimaji_data:
+    name: mimaji_data
