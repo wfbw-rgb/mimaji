@@ -4,12 +4,14 @@
 !/.dockerignore
 !/Dockerfile
 !/README.md
+!/CHANGELOG.md
 !/VERSION
 !/version.py
 !/main.go
 !/compose.yaml
 !/public/
 !/public/app.css
+!/public/analysis.js
 !/public/app.js
 !/public/catalog.js
 !/public/core.js

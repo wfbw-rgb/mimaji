@@ -148,12 +148,13 @@ function getVal(d, k) {
   const m = /^(fields|history|refs)(\d+)$/.exec(k);
   return m ? d[m[1]][+m[2]]?.value : d[k];
 }
-function field(d, k, t, secret = false) {
+function field(d, k, t, secret = false, href = '') {
   let v = getVal(d, k);
   if (!v) return '';
-  let hidden = secret || db.privacy,
+  let hidden = db.privacy,
     mask = hidden ? '••••••••••••' : esc(v);
-  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${btn('copy', 'Copy', '复制' + t, 'ib', k)}</div>`;
+  let openable = !hidden && href && /^https?:\/\//i.test(href) && !/[?#]/.test(href);
+  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'ExternalLink', '在新标签页打开网站', 'ib', href) : ''}${btn('copy', 'Copy', '复制' + t, 'ib', k)}</div>`;
 }
 function detail() {
   if (mobile.matches && !opened) {
@@ -175,9 +176,11 @@ function detail() {
   let creds =
     field(d, 'user', '账号') +
     field(d, 'pass', '密码', true) +
-    field(d, 'link', d.linkTitle || '网站', /[?#]/.test(d.link));
+    field(d, 'link', d.linkTitle || '网站', false, d.link);
   let extras = d.fields.map((x, i) => field(d, 'fields' + i, x.name, x.secret)).join('');
   let extraNote = field(d, 'note', '备注', d.kind === '安全笔记');
+  let refs = d.refs.map((x, i) => field(d, 'refs' + i, x.name, x.secret !== false)).join('');
+  if (d.legacyRaw) refs = field(d, 'legacyRaw', '原始信息', true) + refs;
   let tags = [
     d.group,
     ...d.tags.split(/[,，]/),
@@ -187,12 +190,11 @@ function detail() {
   ].filter(Boolean);
   scroll.innerHTML = `<div class="detailwrap">
  <div class="hero">${tile(d)}<h2>${esc(label(d))}</h2>${d.name && d.platform !== d.name ? '<p>' + esc(d.name) + '</p>' : ''}<div class="tags">${tags.map((t, i) => '<span>' + (d.group && !i ? I('Folder', 13) : I('Tag', 12)) + esc(t) + '</span>').join('')}</div></div>
- ${alerts.length ? '<div class="alert">' + I('ShieldAlert', 16) + alerts.join(' · ') + '</div>' : ''}
  ${creds ? '<div class="card">' + creds + '</div>' : ''}
  ${d.totp ? `<div class="card"><div class="field otp"><div class="grow"><small>动态验证码</small><b ${db.privacy ? '' : 'data-code="' + d.uid + '"'}>${db.privacy ? '••• •••' : '—'}</b></div><i class="ring"></i>${btn('code', 'Copy', '复制验证码')}</div></div>` : ''}
  ${extras ? '<div class="card">' + extras + '</div>' : ''}
  ${extraNote ? '<div class="card note">' + extraNote + '</div>' : ''}
- ${d.refs.length ? '<details class="card"><summary>原始说明与关联信息</summary>' + d.refs.map((x, i) => field(d, 'refs' + i, x.name, true)).join('') + '</details>' : ''}
+ ${refs ? '<details class="card"><summary>原始说明与关联信息</summary>' + refs + '</details>' : ''}
  ${d.history.length ? '<details class="card"><summary>密码历史 · ' + d.history.length + '</summary>' + d.history.map((x, i) => field(d, 'history' + i, x.name || '旧密码', true)).join('') + '</details>' : ''}
  <div class="timestamp">${I('Clock', 13)}${d.changed ? '更新于 ' + date(d.changed) : '暂无更新日期'}</div></div>`;
   tick();
@@ -257,18 +259,20 @@ function option(a, t, i, v = '', cls = '') {
 function settings() {
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.3</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.4</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',
         [1, 5, 10, 15, 30].map((n) => [n, n + ' 分钟']),
         db.timeout,
       ) +
-      `<label class="check"><input type="checkbox" id="privacy" ${db.privacy ? 'checked' : ''}>隐私模式，遮挡账号与字段内容</label>` +
+        `<label class="check"><input type="checkbox" id="privacy" ${db.privacy ? 'checked' : ''}>隐私模式，遮挡详情字段</label>` +
       (demo
         ? info('演示库使用虚构数据，修改仅本次有效。')
         : option('change', '更换主密码', 'KeyRound') + option('logout', '断开此设备', 'LogOut')) +
-      (mobile.matches ? '' : option('lock', demo ? '退出演示' : '立即锁定', 'LockKeyhole')),
+        option('showEventLog', '查看操作及登录日志', 'List') +
+        action('togglePrivacy', db.privacy ? '显示全部' : '隐藏全部', 'quiet wide', db.privacy ? 'Eye' : 'EyeOff') +
+        (mobile.matches ? '' : option('lock', demo ? '退出演示' : '立即锁定', 'LockKeyhole')),
     action('ok', '完成'),
     () => commit({ ...db, timeout: +val('timeout'), privacy: $('#privacy').checked }, '设置已保存'),
   );

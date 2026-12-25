@@ -163,6 +163,7 @@ async function copy(text, token = epoch, record = null, what = '') {
   try {
     await navigator.clipboard.writeText(text);
     if (token === epoch) {
+        if (a === 'submit' && b?.dataset?.v) logEvent({ connect: '设备认证', create: '创建主密码', unlock: '解锁密码库' }[b.dataset.v] || '登录', '失败');
       if (record) recent.set(record.uid, now());
       toast(what ? what + '已复制' : '已复制到剪贴板');
     }
@@ -209,6 +210,8 @@ async function run(a, v, b) {
   const patch = (p, msg, after) =>
     commit({ ...db, rows: db.rows.map((x) => (x.uid === selected ? { ...x, ...p } : x)) }, msg, after);
   switch (a) {
+    case 'showEventLog': return showEventLog();
+    case 'clearLog': eventLog = []; localStorage.removeItem('mimaji-event-log'); dismiss(); return toast('日志已清空');
     case 'tab':
       return changeTab(v);
     case 'saved':
@@ -330,6 +333,14 @@ async function run(a, v, b) {
       );
     case 'mode':
       return go(v);
+    case 'togglePrivacy':
+      if (demo) {
+        db = { ...db, privacy: !db.privacy };
+        dismiss(true);
+        draw();
+        return toast(db.privacy ? '已隐藏详情字段' : '已显示详情字段');
+      }
+      return commit({ ...db, privacy: !db.privacy }, db.privacy ? '已显示详情字段' : '已隐藏详情字段', () => { dismiss(true); });
     case 'types':
       return modal(
         '资料类型',
@@ -396,6 +407,14 @@ async function run(a, v, b) {
       return;
     case 'copy':
       return copy(getVal(d, v), token, d);
+    case 'openSite': {
+      const site = new URL(v);
+      if (!['https:', 'http:'].includes(site.protocol) || site.username || site.password)
+        return toast('网站地址无效');
+      const tab = window.open(site.href, '_blank', 'noopener,noreferrer');
+      if (tab) tab.opener = null;
+      return;
+    }
     case 'code':
       return copy(await otp(d.totp), token, d);
     case 'reveal': {

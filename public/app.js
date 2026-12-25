@@ -24,6 +24,15 @@ let db = null,
   failed = null,
   toastTimer,
   refreshing = false;
+let eventLog = JSON.parse(localStorage.getItem('mimaji-event-log') || '[]');
+function logEvent(type, result = '成功') {
+  eventLog.unshift({ time: new Date().toISOString(), type, result });
+  eventLog = eventLog.slice(0, 300);
+  try { localStorage.setItem('mimaji-event-log', JSON.stringify(eventLog)); } catch {}
+}
+function showEventLog() {
+  modal('操作及登录日志', eventLog.length ? eventLog.map(x => info(esc(new Date(x.time).toLocaleString('zh-CN')) + ' · ' + esc(x.type) + ' · ' + esc(x.result))).join('') : info('暂时没有日志记录。日志只保存事件、时间和结果。'), action('close', '关闭', 'secondary') + action('clearLog', '清空日志', 'danger'));
+}
 const I = (name, size = 19) =>
   `<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name] || icons.KeyRound}</svg>`;
 const btn = (a, icon, title, style = 'ib', v = '', txt = '') =>
@@ -209,7 +218,7 @@ function gate(stage = 'connect', error = '') {
  ${blocked ? info('当前连接不支持安全加密。请在 NAS 上配置受信任的 HTTPS 反向代理。') : retry ? '' : input('master', connect ? '设备访问码' : '主密码', '', create ? '至少 12 个字符' : connect ? '数据目录中的 access.txt' : '输入主密码', 'password')}
  ${create ? input('repeat', '确认主密码', '', '再次输入主密码', 'password') + info('主密码只在本机使用，遗忘后无法找回。创建后可导入钥集旧版。') : ''}
  <div class="error">${esc(error)}</div>${blocked ? '' : action(retry ? 'retry' : 'submit', retry ? '重新连接' : connect ? '连接 NAS' : create ? '创建密码库' : '解锁', 'primary wide', retry ? 'RefreshCw' : connect ? 'ArrowRight' : 'LockKeyhole', stage)}
- ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.3</small></main>`;
+ ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.4</small></main>`;
   if (!mobile.matches) $('#master')?.focus();
 }
 async function boot() {
@@ -226,6 +235,7 @@ async function boot() {
 async function submit(stage) {
   const pass = val('master'),
     token = epoch;
+    const event = { connect: '设备认证', create: '创建主密码', unlock: '解锁密码库' }[stage];
   if (stage === 'connect') {
     try {
       await request('connect', 'POST', pass.trim());
@@ -233,7 +243,7 @@ async function submit(stage) {
       if (e.status === 401) throw Error('设备访问码不正确');
       throw e;
     }
-    return boot();
+      logEvent(event); return boot();
   }
   if (stage === 'create') {
     need(pass.length >= 12 && pass === val('repeat'), '主密码至少 12 个字符，两次输入须一致');
@@ -241,7 +251,7 @@ async function submit(stage) {
       k = await derive(pass, s),
       d = normalize({ rows: [] });
     let r = await request('vault', 'PUT', JSON.stringify(await seal(d, k, s)), { 'If-None-Match': '*' });
-    if (token === epoch) start(d, k, s, r.headers.get('ETag'));
+      if (token === epoch) { logEvent(event); start(d, k, s, r.headers.get('ETag')); }
     return;
   }
   let r = await request(),
@@ -249,6 +259,7 @@ async function submit(stage) {
     k = await derive(pass, box.salt),
     d = normalize(await unseal(box, k));
   if (token === epoch) {
+      logEvent(event);
     let pending = failed,
       held = draftBox;
     start(d, k, box.salt, r.headers.get('ETag'));
@@ -340,6 +351,7 @@ async function commit(d, msg, after = () => {}, newKey = key, newSalt = salt) {
   }
   db = d;
   failed = null;
+  if (!demo && msg !== '设置已保存') logEvent(msg);
   dismiss(true);
   after();
   draw();
