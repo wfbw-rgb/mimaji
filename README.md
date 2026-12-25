@@ -1,4 +1,4 @@
-# 密码集 1.0.5 ｜ 个人版
+# 密码集 1.0.6 ｜ 个人版
 
 密码集是一款在个人 NAS 上运行的网页密码管理器。电脑与手机共用一个加密库，支持 Linux AMD64，只需一个 Docker 容器。
 
@@ -11,7 +11,7 @@
 在仓库根目录执行以下命令。使用预制部署包时，请直接看下方导入镜像的步骤。
 
 ```sh
-docker build --platform linux/amd64 -t mimaji:1.0.5 .
+docker build --platform linux/amd64 -t mimaji:1.0.6 .
 docker compose up -d
 ```
 
@@ -20,7 +20,7 @@ docker compose up -d
 ## 从旧版更新
 
 1. 在「导入与备份」中下载当前加密备份，再从 NAS 单独备份原有数据。确认旧容器的 /data 使用哪个卷或主机目录。自定义挂载、证书、端口和访问码配置都要保留。
-2. 将新版部署包解压到独立目录并加载镜像。用原项目的 Compose 文件，**只把 image 改为 mimaji:1.0.5**。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
+2. 将新版部署包解压到独立目录并加载镜像。用原项目的 Compose 文件，**只把 image 改为 mimaji:1.0.6**。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
 3. 重新连接时仍使用原有设备访问码和主密码。核对账号后再使用。新版本增加手动图标选择，若用早期版本重新保存数据，选择的图标可能会重置为自动。
 
 ## 手机端操作
@@ -43,7 +43,7 @@ docker compose up -d
 
 ## 快速预览
 
-使用部署包时，可在电脑上打开随附的「密码集-1.0.5-界面预览.html」。只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。正式服务的连接页也有「浏览演示库」。
+使用部署包时，可在电脑上打开随附的「密码集-1.0.6-界面预览.html」。只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。正式服务的连接页也有「浏览演示库」。
 
 ## 1　导入镜像
 
@@ -51,8 +51,8 @@ docker compose up -d
 
 ```sh
 sha256sum -c SHA256SUMS.txt
-docker load -i mimaji-1.0.5-linux-amd64.tar
-docker image inspect mimaji:1.0.5 --format '{{.Os}}/{{.Architecture}}'
+docker load -i mimaji-1.0.6-linux-amd64.tar
+docker image inspect mimaji:1.0.6 --format '{{.Os}}/{{.Architecture}}'
 docker compose up -d
 docker compose ps
 curl -fsS http://127.0.0.1:17890/healthz
@@ -64,7 +64,7 @@ curl -fsS http://127.0.0.1:17890/healthz
 
 ```sh
 docker volume create mimaji_data
-docker run -d --name mimaji --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:17890:8080 -v mimaji_data:/data mimaji:1.0.5
+docker run -d --name mimaji --restart unless-stopped --read-only --cap-drop ALL --security-opt no-new-privileges:true -p 127.0.0.1:17890:8080 -v mimaji_data:/data mimaji:1.0.6
 ```
 
 镜像的运行用户为 10001:10001。默认命名卷 mimaji_data 挂载到 /data。若改成主机文件夹，请使用空的专用目录，将写权限授予该 UID 和 GID，勿对整个 NAS 目录递归改权限。一个目录只运行一个实例。不要把数据目录作为网页目录或公共共享目录。容器为最小化镜像，不含 shell、cat 或包管理器。

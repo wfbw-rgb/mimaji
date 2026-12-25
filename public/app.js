@@ -38,6 +38,8 @@ const I = (name, size = 19) =>
 const btn = (a, icon, title, style = 'ib', v = '', txt = '') =>
   `<button type="button" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}" aria-label="${esc(title)}" class="${style}">${icon ? I(icon) : ''}${txt ? '<span>' + esc(txt) + '</span>' : ''}</button>`;
 const action = (a, t, cls = 'primary', icon = '', v = '') => btn(a, icon, t, cls, v, t);
+const privacyButton = () =>
+  btn('togglePrivacy', db.privacy ? 'Eye' : 'EyeOff', db.privacy ? '显示全部' : '隐藏全部', 'ib privacy-toggle');
 const recent = new Map();
 const mark = `<img class="mark" src="logo.svg" alt="">`;
 const label = (r) => r.platform || r.name || '未命名';
@@ -218,7 +220,7 @@ function gate(stage = 'connect', error = '') {
  ${blocked ? info('当前连接不支持安全加密。请在 NAS 上配置受信任的 HTTPS 反向代理。') : retry ? '' : input('master', connect ? '设备访问码' : '主密码', '', create ? '至少 12 个字符' : connect ? '数据目录中的 access.txt' : '输入主密码', 'password')}
  ${create ? input('repeat', '确认主密码', '', '再次输入主密码', 'password') + info('主密码只在本机使用，遗忘后无法找回。创建后可导入钥集旧版。') : ''}
  <div class="error">${esc(error)}</div>${blocked ? '' : action(retry ? 'retry' : 'submit', retry ? '重新连接' : connect ? '连接 NAS' : create ? '创建密码库' : '解锁', 'primary wide', retry ? 'RefreshCw' : connect ? 'ArrowRight' : 'LockKeyhole', stage)}
- ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.5</small></main>`;
+ ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.6</small></main>`;
   if (!mobile.matches) $('#master')?.focus();
 }
 async function boot() {

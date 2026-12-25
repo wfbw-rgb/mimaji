@@ -56,7 +56,7 @@ function draw() {
       '</main><section id="detail"></section>'
     : `<aside>${sidebar()}</aside>
  <main class="listpane"><div class="listhead"><div class="row spaced"><button class="mob ib" data-a="menu" aria-label="分类菜单">${I('Menu', 22)}</button>
- <h1 class="clip">${esc(pageName())}</h1><span id="count"></span><div class="grow"></div>${btn('sort', 'ArrowDownUp', '排序', 'ib sort') + btn('add', 'Plus', '新增密码', 'plus ib')}</div>
+ <h1 class="clip">${esc(pageName())}</h1><span id="count"></span><div class="grow"></div>${privacyButton() + btn('sort', 'ArrowDownUp', '排序', 'ib sort') + btn('add', 'Plus', '新增密码', 'plus ib')}</div>
  <div class="search">${I('Search', 17)}<input id="query" type="search" placeholder="搜索密码、账号或网站" value="${esc(q)}" autocapitalize="off" autocomplete="off" aria-label="搜索密码"><kbd>⌘ K</kbd></div></div>
  <section id="records"></section>
  <div class="mob dock">${
@@ -157,7 +157,7 @@ function field(d, k, t, secret = false, href = '') {
   let hidden = db.privacy,
     mask = hidden ? '••••••••••••' : esc(v);
   let openable = !hidden && !!(target || websiteUrl(href));
-  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden && !inferred ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'ExternalLink', '在新标签页打开网站', 'ib', target || websiteUrl(href)) : ''}${!inferred ? btn('copy', 'Copy', '复制' + t, 'ib', k) : ''}</div>`;
+  return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden && !inferred ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'Link2', '在新标签页打开网站', 'ib', target || websiteUrl(href)) : ''}${!inferred ? btn('copy', 'Copy', '复制' + t, 'ib', k) : ''}</div>`;
 }
 function detail() {
   if (mobile.matches && !opened) {
@@ -166,7 +166,7 @@ function detail() {
     return;
   }
   let d = cur();
-  const top = `<div class="toolbar">${btn('back', 'ChevronLeft', '返回', 'ib mob')}<button id="sync" data-a="sync"></button><div class="grow"></div>
+  const top = `<div class="toolbar">${btn('back', 'ChevronLeft', '返回', 'ib mob')}<button id="sync" data-a="sync"></button><div class="grow"></div>${privacyButton()}
  ${d ? (d.trash ? action('restore', '恢复', 'pill', 'RotateCcw') + btn('erase', 'Trash2', '永久删除', 'ib danger') : btn('fav', 'Star', d.fav ? '取消收藏' : '收藏', 'ib glass ' + (d.fav ? 'star' : '')) + action('edit', '编辑', 'pill glass', 'Pencil') + btn('more', 'Ellipsis', '更多操作', 'ib glass')) : ''}</div>`;
   $('#detail').innerHTML = top + '<div id="scroll"></div>';
   statusBar();
@@ -262,7 +262,7 @@ function option(a, t, i, v = '', cls = '') {
 function settings() {
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.5</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.6</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',
