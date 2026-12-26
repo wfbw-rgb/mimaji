@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
     if store.open{LibraryView()}else{Gate()}
     if phase != .active{Color(uiColor:.systemBackground).ignoresSafeArea().overlay(Image(systemName:"lock.fill").font(.largeTitle))}
    }.environmentObject(store)
-   .onChange(of:phase){p in if p == .background{store.lock()}}
+   .onChange(of:phase){p in if p == .background{store.lock()}else if p == .active && !store.host.isEmpty && !store.busy && !store.open && store.snapshot != nil{store.perform{try await store.load()}}}
    .task{if !store.host.isEmpty{store.perform{try await store.load()}}else{Quick.forget()}}
   }
  }
@@ -98,7 +98,7 @@ struct LibraryView:View{
         if e.row["fav"] as? Bool==true{Image(systemName:"star.fill").foregroundStyle(.yellow)}
         Image(systemName:"chevron.right").font(.caption).foregroundStyle(.secondary)
        }
-      }.buttonStyle(.plain)
+      }.buttonStyle(.plain).disabled(v.busy)
      }
     }
    }.navigationTitle(trash ? "回收站":fav ? "我的收藏":"密码集")
@@ -120,6 +120,11 @@ struct LibraryView:View{
       }
      }label:{Image(systemName:"ellipsis.circle")}
      Button{edit=Entry(row:["uid":UUID().uuidString,"kind":"登录账号"])}label:{Image(systemName:"plus")}.disabled(!v.online || v.busy)
+    }
+   }.task{
+    while !Task.isCancelled{
+     do{try await Task.sleep(nanoseconds:30_000_000_000)}catch{return}
+     if edit==nil && v.open && v.online && !v.busy{v.perform{try await v.load(silent:true)}}
     }
    }.sheet(item:$edit){e in Detail(entry:e,base:v.snapshot?.tag ?? "")}
   }
@@ -174,6 +179,9 @@ struct Detail:View{
       changes["pass"]=String((0..<24).map{_ in alphabet.randomElement()!});show=true
      }}
     }
+    if !entry.str("totp").isEmpty{
+     Section("动态验证码"){CodeView(source:entry.str("totp"),copy:copy)}
+    }
     Section("资料"){
      field("link","网站")
      if let u=URL(string:val("link")),["https","http"].contains(u.scheme ?? ""),u.host != nil{Link("打开网站",destination:u)}
@@ -192,7 +200,7 @@ struct Detail:View{
    .toolbar{
     ToolbarItem(placement:.cancellationAction){Button("关闭"){dismiss()}}
     ToolbarItem(placement:.confirmationAction){Button("保存"){save()}.disabled(!v.online || val("platform").isEmpty)}
-   }.disabled(v.busy).interactiveDismissDisabled(v.busy)
+   }.disabled(v.busy).interactiveDismissDisabled(v.busy || !changes.isEmpty || favorite != nil)
    .overlay{if phase != .active{Color(uiColor:.systemBackground).ignoresSafeArea()}}
   }
  }

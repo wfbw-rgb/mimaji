@@ -117,10 +117,12 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   default:throw Issue("服务返回 HTTP \(h.statusCode)")
   }
  }
- func load(code:String?=nil)async throws{
+ func load(code:String?=nil,silent:Bool=false)async throws{
   let g=generation
   if !open,let bytes=try? Data(contentsOf:Snapshot.file),let cache=try? JSONDecoder().decode(Snapshot.self,from:bytes),cache.host==host{snapshot=cache}
-  online=false
+  if !silent{online=false}
+  var received=false
+  defer{if !received && g==generation{online=false}}
   if let code=code{_=try await send("/api/connect",body:Data(code.trimmingCharacters(in:.whitespacesAndNewlines).utf8))}
   let (bytes,h)=try await send("/api/vault")
   guard g==generation else{return}
@@ -129,7 +131,7 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   if let prev=snapshot,prev.box.salt != box.salt{Quick.forget();lock()}
   if open{data=try box.decrypt(key)}
   snapshot=Snapshot(host:host,tag:tag,box:box,date:Date())
-  needsCode=false;online=true
+  received=true;needsCode=false;online=true
   if open{cache()}
  }
  func cache(){
