@@ -4,8 +4,8 @@
 <key>CFBundleDisplayName</key><string>密码集</string>
 <key>CFBundleName</key><string>Mimaji</string>
 <key>CFBundleExecutable</key><string>Mimaji</string>
-<key>CFBundleVersion</key><string>5</string>
-<key>CFBundleShortVersionString</key><string>1.0.4</string>
+<key>CFBundleVersion</key><string>6</string>
+<key>CFBundleShortVersionString</key><string>2.0.0</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
 <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
