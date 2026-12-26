@@ -32,3 +32,14 @@
 !/.github/workflows/publish.yml
 !/compose.ghcr.yaml
 !/GHCR.md
+!/.github/workflows/ios.yml
+!/iOS/
+!/iOS/*.swift
+!/iOS/Info.plist
+!/iOS/build.sh
+!/Android/
+!/Android/**
+*.apk
+*.idsig
+*.p12
+*.jks

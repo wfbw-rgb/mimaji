@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>cn.mimaji.personal</string>
+<key>CFBundleDisplayName</key><string>密码集</string>
+<key>CFBundleName</key><string>Mimaji</string>
+<key>CFBundleExecutable</key><string>Mimaji</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+<key>LSRequiresIPhoneOS</key><true/>
+<key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array>
+<key>MinimumOSVersion</key><string>16.0</string>
+<key>UILaunchScreen</key><dict/>
+<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon60</string><string>Icon76</string></array></dict></dict>
+<key>NSFaceIDUsageDescription</key><string>验证本人身份后解锁此设备上的密码集。</string>
+<key>NSLocalNetworkUsageDescription</key><string>连接你指定的局域网 NAS 同步密码库。</string>
+</dict></plist>
