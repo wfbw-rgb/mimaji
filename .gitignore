@@ -8,6 +8,7 @@
 !/VERSION
 !/version.py
 !/main.go
+!/main_test.go
 !/compose.yaml
 !/public/
 !/public/app.css
