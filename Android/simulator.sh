@@ -2,7 +2,7 @@
 set -eu
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 # Only disposable signing material and synthetic records on a GitHub-hosted runner.
-image="system-images;android-35;google_apis;x86_64"
+image="system-images;android-34;default;x86_64"
 sdkmanager --install "$image" 'platforms;android-35' 'build-tools;35.0.0' emulator >/dev/null
 export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
 mkdir -p "$ANDROID_AVD_HOME"
@@ -13,7 +13,7 @@ if [ ! -f "$ANDROID_AVD_HOME/mmj.ini" ];then
  export ANDROID_AVD_HOME="$(dirname "$file")"
 fi
 sudo chown "$(id -un)" /dev/kvm
-"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emu.log" 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu off -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emu.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" || true' EXIT
 bt="$ANDROID_HOME/build-tools/35.0.0"
@@ -74,9 +74,11 @@ start(){ adb shell am start -W -n cn.mimaji.personal/.Main; }
 check(){
  adb logcat -c
  start
+ adb logcat -s MMJ_AUDIT:I AndroidRuntime:E chromium:I > "$out/session.log" &
+ local reader=$!
  for i in {1..55};do
-  if ! kill -0 "$pid";then tail -30 "$RUNNER_TEMP/emu.log"; exit 1;fi
-  if timeout 6 adb logcat -d -s MMJ_AUDIT:I | grep -q DEMO_OK;then echo DEMO_OK;return 0;fi
+  if ! kill -0 "$pid";then tail -25 "$out/session.log"; exit 1;fi
+  if grep -q DEMO_OK session.log; then kill "$reader" || true; echo DEMO_OK;return 0;fi
   sleep 2
  done
  timeout 10 adb logcat -d -s MMJ_AUDIT:I AndroidRuntime:E chromium:I | tail -35
