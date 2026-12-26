@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
  var body:some Scene{
   WindowGroup{
    ZStack{
-    Color(red:239/255,green:244/255,blue:252/255).ignoresSafeArea()
+    Sky()
     if store.open{NativeLibrary().id(store.sessionID)}else{Gate()}
     if phase != .active{
      Color(uiColor:.systemBackground).ignoresSafeArea().overlay(Image(systemName:"lock.fill").font(.largeTitle))
@@ -41,7 +41,6 @@ struct Gate:View{
  var body:some View{
   GeometryReader{geo in
    ZStack{
-    Sky()
     ScrollView{
      VStack(spacing:18){
       VStack(spacing:16){
@@ -132,6 +131,8 @@ struct Primary:ButtonStyle{
  @Environment(\.isEnabled) var enabled
  func makeBody(configuration:Configuration)->some View{
   configuration.label.font(.headline).foregroundStyle(.white).frame(maxWidth:.infinity,minHeight:50)
-   .background(.blue.gradient,in:RoundedRectangle(cornerRadius:16)).opacity(enabled ? (configuration.isPressed ? 0.72:1):0.45)
+   .background(.blue.gradient,in:RoundedRectangle(cornerRadius:16)).opacity(enabled ? (configuration.isPressed ? 0.72:1):0.76)
  }
 }
+
+

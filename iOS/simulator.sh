@@ -2,7 +2,7 @@
 # Build an isolated simulator app. It contains only a synthetic, offline vault.
 set -eu
 target="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for ver,devices in json.load(sys.stdin)["devices"].items() if "iOS" in ver for d in devices if d["name"].startswith("iPhone")))' )"
-xcrun simctl boot "$target" || true
+
 app="$RUNNER_TEMP/Mimaji.app"
 mkdir -p "$app"
 cp Info.plist "$app/"
@@ -24,10 +24,12 @@ Path("Audit.swift").write_text(s[:start]+'''
     try! await store.unlock("example-only")
     let row=store.entries.first!
     precondition(row.identity=="sample" && row.str("pass")=="test-only")
+    if shot=="0"{
     let k=try! sealed.derive("example-only")
     let result=try! sealed.encrypt(store.data!,k)
     let check=try! result.decrypt(k)
     precondition((check["rows"] as! [Row]).count==1)
+    }
     var list=[Row]()
     for (i,title) in ["Apple","微信","GitHub","Google","支付宝","阿里云","Docker","Microsoft"].enumerated(){
      let r:Row=["uid":String(i),"user":"hello@example.com","platform":title,"group":i%2==0 ? "个人":"工作","pass":"example","fav":i==0,"totp":i<3 ? "JBSWY3DPEHPK3PXP":""]
@@ -38,12 +40,14 @@ Path("Audit.swift").write_text(s[:start]+'''
     UserDefaults.standard.set("SIM_OK",forKey:"audit")
    }'''+s[end:])
 s=Path("Native.swift").read_text()
+s=s.replace("try await v.load(silent:true)","return")
 s=s.replace('var tab=0','var tab=Int(ProcessInfo.processInfo.environment["SHOT"] ?? "0") ?? 0')
 s=s.replace('var path=[String]()','var path=ProcessInfo.processInfo.environment["SHOT"]=="detail" ? ["0"]:[]')
 s=s.replace('var draft:Draft?', 'var draft:Draft? = ProcessInfo.processInfo.environment["SHOT"]=="edit" ? Draft(row:["uid":"0","platform":"Apple","pass":"sample","user":"hello@example.com"],tag:"demo"):nil')
 Path("Preview.swift").write_text(s)
 PY
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios16.0-simulator" Vault.swift OTP.swift Preview.swift Audit.swift -o "$app/Mimaji"
+xcrun simctl boot "$target" || true
 codesign --force --sign - "$app"
 xcrun simctl bootstatus "$target" -b
 xcrun simctl install "$target" "$app"
@@ -59,7 +63,7 @@ for n in {1..50}; do
      export SIMCTL_CHILD_SHOT=$shot
      xcrun simctl launch --terminate-running-process "$target" cn.mimaji.audit -AppleLanguages "(zh-Hans)"
     fi
-    sleep 5
+    sleep 14
     xcrun simctl io "$target" screenshot "$RUNNER_TEMP/shots/$shot.png"
   done
   exit 0
@@ -69,3 +73,7 @@ done
 plutil -p "$data/Library/Preferences/cn.mimaji.audit.plist" || true
 xcrun simctl io "$target" screenshot "$RUNNER_TEMP/screen.png"
 exit 1
+
+
+
+

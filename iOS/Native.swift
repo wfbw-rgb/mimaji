@@ -71,7 +71,7 @@ struct Waves:View{
 struct Jewel:View{
  var size:CGFloat=80
  var body:some View{
-  Image(systemName:"key.fill").font(.system(size:size*0.49,weight:.medium)).foregroundColor(.white).frame(width:size,height:size)
+  Image(systemName:"key.fill").font(.system(size:size*0.49,weight:.medium)).rotationEffect(.degrees(45)).foregroundColor(.white).frame(width:size,height:size)
    .background(royal).overlay(Circle().fill(.white.opacity(0.15)).frame(width:size*1.45).offset(x:-size*0.32,y:-size*0.78))
    .clipShape(RoundedRectangle(cornerRadius:size*0.275,style:.continuous))
    .overlay(RoundedRectangle(cornerRadius:size*0.275,style:.continuous).stroke(.white.opacity(0.5)))
@@ -175,11 +175,13 @@ struct NativeLibrary:View {
  }
 
  @State private var path=[String]()
- @State private var confirmTrash=false
+
+ @State private var keyboard=false
  @State private var symbols=true
  @State private var sort=false
  @AppStorage("serverName") var serverName="我的 NAS"
  var groups:[String]{Array(Set(v.entries.map{$0.str("group")}.filter{!$0.isEmpty && !["全部","收藏","回收站"].contains($0)})).sorted()}
+ var visibleGroups:[String]{["全部","收藏"] + (filter=="回收站" ? ["回收站"]:[]) + groups}
  var results:[Row]{sort ? rows.sorted{$0.title.localizedStandardCompare($1.title) == .orderedAscending}:rows}
  var eye:some View{
   Button{shown.toggle()}label:{Image(systemName:shown ? "eye":"eye.slash").frame(width:44,height:44)}.accessibilityLabel("切换密码显示")
@@ -197,6 +199,7 @@ struct NativeLibrary:View {
     }label:{Image(systemName:"ellipsis").font(.headline).frame(width:44,height:44).background(.regularMaterial,in:Circle())}
     Button{draft=Draft(row:fresh(),tag:tag)}label:{Image(systemName:"plus").font(.title3.bold()).foregroundColor(.white).frame(width:44,height:44).background(royal,in:Circle()).shadow(color:blue.opacity(0.22),radius:7,y:4)}.disabled(!v.online).accessibilityLabel("新建密码")
    }else if tab==2{eye.background(.regularMaterial,in:Circle())}
+   else if tab==3{Button{v.perform{try await v.load()}}label:{Image(systemName:"arrow.clockwise").frame(width:44,height:44).background(.regularMaterial,in:Circle())}.accessibilityLabel("同步").disabled(v.busy)}
    else{Button{v.lock()}label:{Image(systemName:"lock").frame(width:44,height:44).background(.regularMaterial,in:Circle())}.accessibilityLabel("锁定")}
   }.foregroundStyle(.primary)
  }
@@ -289,7 +292,7 @@ struct NativeLibrary:View {
    }.padding(.horizontal,15).frame(height:47).panel(17)
    ScrollView(.horizontal,showsIndicators:false){
     HStack(spacing:8){
-     ForEach(["全部","收藏"]+groups+["回收站"],id:\.self){g in
+     ForEach(visibleGroups,id:\.self){g in
       Button{filter=g}label:{
        HStack(spacing:5){
         if g=="收藏"{Image(systemName:"star").font(.caption)}
@@ -301,8 +304,9 @@ struct NativeLibrary:View {
      }
     }
    }
-   if results.isEmpty{Placeholder(icon:"magnifyingglass",title:"暂无记录",hint:query.isEmpty ? "点右上角加号创建一条记录":"试试其他名称或账号")}
-   else{records(results)}
+   let items=results
+   if items.isEmpty{Placeholder(icon:"magnifyingglass",title:"暂无记录",hint:query.isEmpty ? "点右上角加号创建一条记录":"试试其他名称或账号")}
+   else{records(items)}
   }
  }
  var codes:some View{
@@ -357,8 +361,7 @@ struct NativeLibrary:View {
    }.padding(18).panel()
    VStack(spacing:14){
     HStack{SymbolTile(name:"externaldrive.fill");Text("服务器");Spacer();Text(v.host).font(.caption).foregroundStyle(.secondary).textSelection(.enabled).multilineTextAlignment(.trailing)}
-    Divider()
-    Button{v.perform{try await v.load()}}label:{HStack{SymbolTile(name:"arrow.triangle.2.circlepath",color:.teal);Text("立即同步");Spacer();Image(systemName:"arrow.clockwise").foregroundStyle(.secondary)}}.buttonStyle(.plain)
+
    }.padding(17).panel()
    VStack(spacing:14){
     HStack{SymbolTile(name:"faceid",color:.indigo)
@@ -371,24 +374,39 @@ struct NativeLibrary:View {
   }
  }
 
- @ViewBuilder func page(_ n:Int)->some View{
+
+ var dock:some View{
+  HStack(spacing:0){
+   ForEach(0..<4,id:\.self){i in
+    let on=tab==i
+    Button{
+     withAnimation(.easeOut(duration:0.18)){tab=i;shown=false}
+    }label:{
+     VStack(spacing:4){
+      Image(systemName:["key","timer","dice","person"][i]).font(.system(size:20,weight:on ? .semibold:.regular)).frame(height:23)
+      Text(["密码","验证码","生成器","我的"][i]).font(.system(size:12,weight:on ? .semibold:.medium))
+     }.foregroundColor(on ? .blue:.secondary).frame(maxWidth:.infinity,minHeight:55)
+      .background(Color.blue.opacity(on ? 0.11:0),in:Capsule())
+    }.accessibilityAddTraits(on ? .isSelected:[])
+   }
+  }.padding(5).frame(maxWidth:430).background(.regularMaterial,in:Capsule())
+   .overlay(Capsule().stroke(.white.opacity(0.36))).shadow(color:.indigo.opacity(0.10),radius:9,y:3)
+   .padding(.horizontal,16).padding(.top,4).padding(.bottom,6)
+ }
+ var body:some View{
   NavigationStack(path:$path){
    ScrollView{
     Group{
-     switch n{case 0:home;case 1:codes;case 2:generator;default:settings}
+     switch tab{case 0:home;case 1:codes;case 2:generator;default:settings}
     }.insetPage()
-   }.scrollDismissesKeyboard(.interactively).refreshable{v.perform{try await v.load()}}
+   }.id(tab).scrollDismissesKeyboard(.interactively).refreshable{v.perform{try await v.load()}}
+    .safeAreaInset(edge:.bottom,spacing:0){if !keyboard{dock}}
     .background(Sky()).toolbar(.hidden,for:.navigationBar)
     .navigationDestination(for:String.self){id in detail(id).toolbar(.visible,for:.navigationBar)}
   }
- }
- var body:some View{
-  TabView(selection:Binding(get:{tab},set:{newTab in path=[];tab=newTab;shown=false})){
-   page(0).tabItem{Label("密码",systemImage:"key.fill")}.tag(0)
-   page(1).tabItem{Label("验证码",systemImage:"timer")}.tag(1)
-   page(2).tabItem{Label("生成器",systemImage:"dice")}.tag(2)
-   page(3).tabItem{Label("我的",systemImage:"person.crop.circle")}.tag(3)
-  }.sheet(item:$draft){d in Editor(d:d)}
+  .onReceive(NotificationCenter.default.publisher(for:UIResponder.keyboardWillShowNotification)){_ in keyboard=true}
+  .onReceive(NotificationCenter.default.publisher(for:UIResponder.keyboardWillHideNotification)){_ in keyboard=false}
+  .sheet(item:$draft,onDismiss:{keyboard=false}){d in Editor(d:d)}
   .overlay(alignment:.bottom){
    if copied || !v.message.isEmpty || !v.online{
     Text(copied ? "已复制":(!v.message.isEmpty ? v.message:"离线只读")).font(.footnote.bold()).padding(.horizontal,18).padding(.vertical,10).background(.regularMaterial,in:Capsule()).padding(.bottom,66).allowsHitTesting(false)
@@ -446,5 +464,7 @@ struct Editor:View{
   }.interactiveDismissDisabled()
  }
 }
+
+
 
 
