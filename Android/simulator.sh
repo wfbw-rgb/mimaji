@@ -13,7 +13,7 @@ if [ ! -f "$ANDROID_AVD_HOME/mmj.ini" ];then
  export ANDROID_AVD_HOME="$(dirname "$file")"
 fi
 sudo chown "$(id -un)" /dev/kvm
-"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader > "$RUNNER_TEMP/emu.log" 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -feature -Vulkan -no-metrics > "$RUNNER_TEMP/emu.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" || true' EXIT
 bt="$ANDROID_HOME/build-tools/35.0.0"
@@ -69,16 +69,17 @@ adb shell wm dismiss-keyguard
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-adb install demo.apk
+adb install --no-incremental demo.apk
 start(){ adb shell am start -W -n cn.mimaji.personal/.Main; }
 check(){
  adb logcat -c
  start
  for i in {1..55};do
-  if adb logcat -d -s MMJ_AUDIT:I | grep -q DEMO_OK;then echo DEMO_OK;return 0;fi
+  if ! kill -0 "$pid";then tail -30 "$RUNNER_TEMP/emu.log"; exit 1;fi
+  if timeout 6 adb logcat -d -s MMJ_AUDIT:I | grep -q DEMO_OK;then echo DEMO_OK;return 0;fi
   sleep 2
  done
- adb logcat -d -s MMJ_AUDIT:I AndroidRuntime:E chromium:I | tail -35
+ timeout 10 adb logcat -d -s MMJ_AUDIT:I AndroidRuntime:E chromium:I | tail -35
  adb shell dumpsys window | grep -i mCurrentFocus || true
  return 1
 }
