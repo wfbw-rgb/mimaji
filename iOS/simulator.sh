@@ -8,7 +8,7 @@ mkdir -p "$app"
 cp Info.plist "$app/"
 plutil -replace CFBundleSupportedPlatforms.0 -string iPhoneSimulator "$app/Info.plist"
 plutil -replace CFBundleIdentifier -string cn.mimaji.audit "$app/Info.plist"
-python3 prepare.py "$app/Web"
+cp sample.json "$app/"
 python3 - <<'PY'
 from pathlib import Path
 s=Path("Mimaji.swift").read_text()
@@ -16,27 +16,19 @@ start=s.index("   .task{if !store.host.isEmpty")
 end=s.index("\n",start)
 Path("Audit.swift").write_text(s[:start]+'''
    .task{
-    let box=Box(format:"mimaji-1",salt:Data(repeating:1,count:16),iv:Data(),ct:Data())
-    let sample:Row=["rows":[["uid":"sample","platform":"Example","user":"demo","pass":"sample-password"]]]
-    let k=try! box.derive("example-only")
-    let sealed=try! box.encrypt(sample,k)
+    let sealed=try! JSONDecoder().decode(Box.self,from:Data(contentsOf:Bundle.main.url(forResource:"sample",withExtension:"json")!))
     store.snapshot=Snapshot(host:"https://example.invalid",tag:"demo",box:sealed,date:Date())
     try! await store.unlock("example-only")
+    let row=store.entries.first!
+    precondition(row.identity=="sample" && row.str("pass")=="test-only")
+    let k=try! sealed.derive("example-only")
+    let result=try! sealed.encrypt(store.data!,k)
+    let check=try! result.decrypt(k)
+    precondition((check["rows"] as! [Row]).count==1)
+    UserDefaults.standard.set("SIM_OK",forKey:"audit")
    }'''+s[end:])
 PY
-cat >> "$app/Web/mobile.js" <<'JS'
-(async()=>{
- try{
- for(let i=0;i<60&&!db;i++)await new Promise(r=>setTimeout(r,200));
- if(db?.rows[0]?.uid!=='sample'||!document.querySelector('.record'))throw Error('No records');
- if(await otp('JBSWY3DPEHPK3PXP').then(x=>x.length)!==6)throw Error('OTP');
- go('generator');if(!document.querySelector('#generated'))throw Error('Generator');
- go('me');if(!document.querySelector('.profilehero'))throw Error('Profile');
- go('all');await native('log',{list:[{type:'SIM_OK'}]});
- }catch(e){await native('log',{list:[{type:'SIM_FAIL',detail:String(e)}]})}
-})();
-JS
-xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios16.0-simulator" Vault.swift OTP.swift LibraryWeb.swift Audit.swift -o "$app/Mimaji"
+xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target "$(uname -m)-apple-ios16.0-simulator" Vault.swift OTP.swift Native.swift Audit.swift -o "$app/Mimaji"
 codesign --force --sign - "$app"
 xcrun simctl bootstatus "$target" -b
 xcrun simctl install "$target" "$app"
