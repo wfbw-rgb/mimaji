@@ -44,6 +44,7 @@ commit=async function(next,msg,after=()=>{}){
     sync='未保存';statusBar();
     throw error;
   }
+  if(msg==='设置已保存')maskOverride=null;
   db=next;sync='已同步';logEvent(msg);
   dismiss(true);after();draw();syncBack();toast(msg);
 };
@@ -89,7 +90,7 @@ run=async function(a,v,b){
   if(a==='export')return native('export');
   if(a==='clearLog'){eventLog=[];await native('log',{list:[]});dismiss();return toast('日志已清空')}
   if(readOnly&&pendingWrites.has(a))return toast('离线副本只读，请先同步');
-  if(readOnly&&a==='togglePrivacy'){db.privacy=!db.privacy;dismiss(true);draw();return}
+
   if(a==='change')return modal('更换主密码',
     input('current','当前主密码','','','password')+input('newpw','新主密码','','至少 12 个字符','password')+input('again','确认新主密码','','','password')+
     info('更换后需要重新开启生物识别。历史备份仍使用原密码。'),action('ok','确认更换'),async()=>{

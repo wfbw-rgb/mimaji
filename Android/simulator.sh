@@ -4,9 +4,16 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools
 # Only disposable signing material and synthetic records on a GitHub-hosted runner.
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager --install "$image" 'platforms;android-35' 'build-tools;35.0.0' emulator >/dev/null
+export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd -n mmj -k "$image" --force
+if [ ! -f "$ANDROID_AVD_HOME/mmj.ini" ];then
+ file=$(find "$HOME" "$RUNNER_TEMP" -name mmj.ini -print -quit)
+ test -n "$file"
+ export ANDROID_AVD_HOME="$(dirname "$file")"
+fi
 sudo chown "$(id -un)" /dev/kvm
-"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emu.log" 2>&1 &
+"$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader > "$RUNNER_TEMP/emu.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" || true' EXIT
 bt="$ANDROID_HOME/build-tools/35.0.0"

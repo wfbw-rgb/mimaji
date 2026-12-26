@@ -42,8 +42,10 @@ const I = (name, size = 19) =>
 const btn = (a, icon, title, style = 'ib', v = '', txt = '') =>
   `<button type="button" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}" aria-label="${esc(title)}" class="${style}">${icon ? I(icon) : ''}${txt ? '<span>' + esc(txt) + '</span>' : ''}</button>`;
 const action = (a, t, cls = 'primary', icon = '', v = '') => btn(a, icon, t, cls, v, t);
+let maskOverride=null;
+const isHidden=()=>maskOverride ?? db.privacy;
 const privacyButton = () =>
-  btn('togglePrivacy', db.privacy ? 'Eye' : 'EyeOff', db.privacy ? '显示全部' : '隐藏全部', 'ib privacy-toggle');
+  btn('togglePrivacy', isHidden() ? 'Eye' : 'EyeOff', isHidden() ? '显示全部' : '隐藏全部', 'ib privacy-toggle');
 const recent = new Map();
 const mark = `<img class="mark" src="logo.svg" alt="">`;
 const label = (r) => r.platform || r.name || '未命名';
@@ -303,6 +305,7 @@ function startDemo() {
 }
 function start(data, k, s, t, example = false) {
   epoch++;
+  maskOverride=null;
   demo = example;
   db = data;
   key = k;
@@ -379,6 +382,7 @@ async function commit(d, msg, after = () => {}, newKey = key, newSalt = salt) {
       return;
     }
   }
+  if(msg==='设置已保存')maskOverride=null;
   db = d;
   failed = null;
   if (!demo && msg !== '设置已保存') logEvent(msg);
@@ -404,6 +408,7 @@ async function refresh(manual = false) {
       }
       let box = await r.json();
       if (box.salt !== salt) {
+        Device.forget();Device.clearCache();
         lock();
         return;
       }

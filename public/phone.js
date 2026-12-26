@@ -24,7 +24,7 @@ function renderRoll() {
   const g = genState,
     el = $('#generated');
   if (!g || !el) return;
-  el.innerHTML = db.privacy ? '••••••••••••' : Array.from(
+  el.innerHTML = isHidden() ? '••••••••••••' : Array.from(
     g.value,
     (c) => `<span class="${/\d/.test(c) ? 'num' : /[a-z]/i.test(c) ? '' : 'punct'}">${esc(c)}</span>`,
   ).join('');
@@ -118,7 +118,7 @@ function phoneRecord(d) {
       '<span class="grow"><strong class="clip">' +
       esc(label(d)) +
       '</strong><small class="clip">' +
-      esc(db.privacy ? '••••••••' : sub(d)) +
+      esc(isHidden() ? '••••••••' : sub(d)) +
       '</small></span></button>'
     );
   let isCode = mode === 'otp',
@@ -135,8 +135,8 @@ function phoneRecord(d) {
     ? ''
     : `<div class="swipeActions" inert>${btn('rowstar', 'Star', d.fav ? '取消收藏' : '收藏', '', d.uid, d.fav ? '取消' : '收藏') + btn('rowedit', 'Pencil', '编辑', '', d.uid, '编辑') + btn('rowtrash', 'Trash2', '回收站', '', d.uid, '删除')}</div>`;
   return `<div class="swipeRow">${actions}<div class="swipeFace">
- <button class="record ${selected === d.uid ? 'selected' : ''}" data-a="item" data-v="${d.uid}">${tile(d)}<span class="grow"><span class="rname"><strong class="clip">${esc(label(d))}</strong>${star}</span><small class="clip">${esc(db.privacy ? '••••••••' : txt)}</small></span>
- ${isCode ? '<span class="otp inlinecode"><b ' + (db.privacy ? '' : 'data-code="' + d.uid + '"') + '>' + (db.privacy ? '••• •••' : '—') + '</b><i class="ring"></i></span>' : ''}</button>
+ <button class="record ${selected === d.uid ? 'selected' : ''}" data-a="item" data-v="${d.uid}">${tile(d)}<span class="grow"><span class="rname"><strong class="clip">${esc(label(d))}</strong>${star}</span><small class="clip">${esc(isHidden() ? '••••••••' : txt)}</small></span>
+ ${isCode ? '<span class="otp inlinecode"><b ' + (isHidden() ? '' : 'data-code="' + d.uid + '"') + '>' + (isHidden() ? '••• •••' : '—') + '</b><i class="ring"></i></span>' : ''}</button>
  ${right}</div></div>`;
 }
 function phoneRows(list) {

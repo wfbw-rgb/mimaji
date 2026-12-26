@@ -148,7 +148,9 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   }
   guard let tag=h.value(forHTTPHeaderField:"ETag"),!bytes.isEmpty else{throw Issue("请确认已在网页端创建密码库")}
   let box=try JSONDecoder().decode(Box.self,from:bytes)
-  if let prev=snapshot,prev.box.salt != box.salt{Quick.forget();lock()}
+  if let prev=snapshot,prev.box.salt != box.salt{
+   Quick.forget();try? FileManager.default.removeItem(at:Snapshot.file);lock()
+  }
   if open && tag != snapshot?.tag{data=try box.decrypt(key)}
   snapshot=Snapshot(host:host,tag:tag,box:box,date:Date())
   received=true;needsCode=false;online=true

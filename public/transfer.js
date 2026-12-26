@@ -146,7 +146,7 @@ function batchDialog() {
       rows
         .map(
           (r) =>
-            `<label class="check"><input type="checkbox" data-batch="${r.uid}"><span class="clip">${esc(label(r))} · ${esc(db.privacy ? '••••' : sub(r))}</span></label>`,
+            `<label class="check"><input type="checkbox" data-batch="${r.uid}"><span class="clip">${esc(label(r))} · ${esc(isHidden() ? '••••' : sub(r))}</span></label>`,
         )
         .join(''),
     mode === 'trash'

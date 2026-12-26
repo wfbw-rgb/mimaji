@@ -11,8 +11,8 @@ function androidBack(){
   return false;
 }
 function backgroundLock(){
-  if(busy){setTimeout(backgroundLock,300);return}
   if(db)lock();
+  else if(busy){setTimeout(backgroundLock,300);return}
   else if($('#master'))$('#master').value='';
 }
 function changeServer(){
@@ -74,7 +74,7 @@ function chooseCredential(){
   const update=()=>{
     const query=val('findAccount').toLowerCase();
     $('#matches').innerHTML=accounts.filter(d=>[d.platform,d.name,d.user,d.link].join(' ').toLowerCase().includes(query))
-      .map(d=>option('fillAccount',label(d)+' · '+(db.privacy?'••••':d.user),'KeyRound',d.uid)).join('')||info('没有匹配的账号');
+      .map(d=>option('fillAccount',label(d)+' · '+(isHidden()?'••••':d.user),'KeyRound',d.uid)).join('')||info('没有匹配的账号');
   };
   $('#findAccount').oninput=update;update();
 }

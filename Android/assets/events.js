@@ -222,9 +222,7 @@ async function run(a, v, b) {
   if (!db) return;
   if (offline && ['add','edit','more','use','saveGen','rowedit','rowtrash','rowstar','fav','batch','selectRows','erase','restore','restoreRow','clearTrash','csv','import','clearLegacyInfo','change','logout'].includes(a))
     return toast('离线副本只读，请点击同步重新连接');
-  if (offline && a==='togglePrivacy'){
-    db.privacy=!db.privacy;dismiss(true);draw();return;
-  }
+
   if (failed && !['reload', 'rescue', 'lock', 'sync'].includes(a)) {
     return modal(
       '仍有未保存的修改',
@@ -391,13 +389,9 @@ async function run(a, v, b) {
     case 'mode':
       return go(v);
     case 'togglePrivacy':
-      if (demo) {
-        db = { ...db, privacy: !db.privacy };
-        dismiss(true);
-        draw();
-        return toast(db.privacy ? '已隐藏详情字段' : '已显示详情字段');
-      }
-      return commit({ ...db, privacy: !db.privacy }, db.privacy ? '已显示详情字段' : '已隐藏详情字段', () => { dismiss(true); });
+      maskOverride=!isHidden();
+      dismiss(true);draw();
+      return toast(isHidden()?'本次已隐藏详情':'本次已显示详情');
     case 'types':
       return modal(
         '资料类型',
@@ -562,9 +556,9 @@ document.addEventListener('click', async (e) => {
   try {
     await run(a, b.dataset.v, b);
   } catch (error) {
-    if (token === epoch && a === 'submit')
+    if (token === epoch && (a === 'submit'||a==='bio'))
       logEvent({connect:'设备认证',create:'创建主密码',unlock:'解锁密码库',offline:'离线解锁'}[b.dataset.v] || '登录', '失败');
-    if (token === epoch && error.status === 401 && a === 'submit' && b.dataset.v !== 'connect') {
+    if (token === epoch && error.status === 401 && (a === 'submit'||a==='bio') && b.dataset.v !== 'connect') {
       gate('connect');
       return;
     }

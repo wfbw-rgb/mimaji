@@ -135,7 +135,7 @@ function drawList() {
       : list
           .map(
             (d) =>
-              `<button class="record ${d.uid === selected ? 'selected' : ''}" data-a="item" data-v="${d.uid}">${tile(d)}<span class="grow"><strong class="clip">${esc(label(d))}</strong><small class="clip">${esc(db.privacy ? '••••••••' : sub(d))}</small></span>${d.fav ? '<i class="star">' + I('Star', 14) + '</i>' : ''}${mode === 'otp' && !db.privacy ? '<b data-code="' + d.uid + '"></b>' : ''}</button>`,
+              `<button class="record ${d.uid === selected ? 'selected' : ''}" data-a="item" data-v="${d.uid}">${tile(d)}<span class="grow"><strong class="clip">${esc(label(d))}</strong><small class="clip">${esc(isHidden() ? '••••••••' : sub(d))}</small></span>${d.fav ? '<i class="star">' + I('Star', 14) + '</i>' : ''}${mode === 'otp' && !isHidden() ? '<b data-code="' + d.uid + '"></b>' : ''}</button>`,
           )
           .join('') ||
         (mobile.matches
@@ -154,7 +154,7 @@ function field(d, k, t, secret = false, href = '') {
   const inferred = !v && !!target;
   if (inferred) v = target;
   if (!v || ((k.startsWith('refs') || k === 'legacyRaw') && !v.trim())) return '';
-  let hidden = db.privacy,
+  let hidden = isHidden(),
     mask = hidden ? '••••••••••••' : esc(v);
   let openable = !hidden && !!(target || websiteUrl(href));
   return `<div class="field"><div class="grow"><small>${esc(t)}</small><div class="value ${hidden ? 'masked' : ''} ${secret ? 'mono' : ''}">${mask}</div></div>${hidden && !inferred ? btn('reveal', 'Eye', '显示或隐藏', 'ib', k) : ''}${openable ? btn('openSite', 'Link2', '在新标签页打开网站', 'ib', target || websiteUrl(href)) : ''}${!inferred ? btn('copy', 'Copy', '复制' + t, 'ib', k) : ''}</div>`;
@@ -192,9 +192,9 @@ function detail() {
     { active: '可用', used: '已用', off: '停用' }[d.state],
   ].filter(Boolean);
   scroll.innerHTML = `<div class="detailwrap">
- <div class="hero">${tile(d)}<h2>${esc(label(d))}</h2>${!db.privacy && d.name && d.platform !== d.name ? '<p>' + esc(d.name) + '</p>' : ''}<div class="tags">${tags.map((t, i) => '<span>' + (d.group && !i ? I('Folder', 13) : I('Tag', 12)) + esc(t) + '</span>').join('')}</div></div>
+ <div class="hero">${tile(d)}<h2>${esc(label(d))}</h2>${!isHidden() && d.name && d.platform !== d.name ? '<p>' + esc(d.name) + '</p>' : ''}<div class="tags">${tags.map((t, i) => '<span>' + (d.group && !i ? I('Folder', 13) : I('Tag', 12)) + esc(t) + '</span>').join('')}</div></div>
  ${creds ? '<div class="card">' + creds + '</div>' : ''}
- ${d.totp ? `<div class="card"><div class="field otp"><div class="grow"><small>动态验证码</small><b ${db.privacy ? '' : 'data-code="' + d.uid + '"'}>${db.privacy ? '••• •••' : '—'}</b></div><i class="ring"></i>${btn('code', 'Copy', '复制验证码')}</div></div>` : ''}
+ ${d.totp ? `<div class="card"><div class="field otp"><div class="grow"><small>动态验证码</small><b ${isHidden() ? '' : 'data-code="' + d.uid + '"'}>${isHidden() ? '••• •••' : '—'}</b></div><i class="ring"></i>${btn('code', 'Copy', '复制验证码')}</div></div>` : ''}
  ${extras ? '<div class="card">' + extras + '</div>' : ''}
  ${extraNote ? '<div class="card note">' + extraNote + '</div>' : ''}
  ${refs ? '<details class="card"><summary>原始说明与关联信息</summary>' + refs + '</details>' : ''}
@@ -270,7 +270,7 @@ function settings() {
         [1, 5, 10, 15, 30].map((n) => [n, n + ' 分钟']),
         db.timeout,
       ) +
-        `<label class="check"><input type="checkbox" id="privacy" ${db.privacy ? 'checked' : ''}>隐私模式，遮挡详情字段</label>` +
+        `<label class="check"><input type="checkbox" id="privacy" ${db.privacy ? 'checked' : ''}>解锁后默认隐藏详情（所有设备）</label>` +
       (demo
         ? info('演示库使用虚构数据，修改仅本次有效。')
         : option('change', '更换主密码', 'KeyRound') + option('logout', '断开此设备', 'LogOut')) +
@@ -278,7 +278,7 @@ function settings() {
         (legacyCount
           ? option('clearLegacyInfo', '清除旧版原始说明与关联信息', 'Trash2', '', 'danger')
           : '') +
-        action('togglePrivacy', db.privacy ? '显示全部' : '隐藏全部', 'quiet wide', db.privacy ? 'Eye' : 'EyeOff') +
+        info('眼睛按钮仅切换本次查看，不会改变其他设备的显示状态。') +
         (mobile.matches ? '' : option('lock', demo ? '退出演示' : '立即锁定', 'LockKeyhole')),
     action('ok', '完成'),
     () => commit({ ...db, timeout: +val('timeout'), privacy: $('#privacy').checked }, '设置已保存'),
