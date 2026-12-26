@@ -35,17 +35,22 @@ for n in {1..75}; do
  sleep 2
 done
 adb shell input keyevent 82
+adb shell wm dismiss-keyguard
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
 adb install demo.apk
 start(){ adb shell am start -W -n cn.mimaji.personal/.Main; }
 view(){
  for i in {1..8};do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
-  adb exec-out cat /sdcard/ui.xml > ui.xml
-  if grep -q "$1" ui.xml;then return 0;fi
+  if ! timeout 14 adb shell uiautomator dump /sdcard/ui.xml >/dev/null; then sleep 2;continue;fi
+  adb exec-out cat /sdcard/ui.xml > ui.xml || continue
+  if grep -q "$1" ui.xml;then echo "Found $1";return 0;fi
   sleep 2
  done
  adb logcat -d -s AndroidRuntime:E chromium:E | tail -35
- head -c 1700 ui.xml
+ adb shell dumpsys window | grep -i mCurrentFocus || true
+ head -c 2600 ui.xml || true
  return 1
 }
 tap(){
@@ -61,6 +66,7 @@ else: raise Exception('missing '+sys.argv[1])
 PY
 }
 start
+sleep 6
 view 'EditText'
 tap EditText
 adb shell input text 'audit.invalid'
