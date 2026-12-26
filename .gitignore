@@ -37,6 +37,8 @@
 !/iOS/*.swift
 !/iOS/Info.plist
 !/iOS/build.sh
+!/iOS/mobile.js
+!/iOS/prepare.py
 !/iOS/README.md
 !/Android/
 !/Android/**

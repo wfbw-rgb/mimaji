@@ -78,27 +78,41 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
  private var key=Data()
  private var generation=0
  private let session=URLSession(configuration:.default,delegate:NoRedirect(),delegateQueue:nil)
- var rows:[Row]{data?["rows"] as? [Row] ?? []}
+ var sessionID=UUID()
  var open:Bool{data != nil}
- func lock(){generation+=1;key=Data();data=nil;message=""}
+ func lock(){sessionID=UUID();generation+=1;key=Data();data=nil;message=""}
  func reset(){
   lock(); Quick.forget(); snapshot=nil;online=false;needsCode=false
   try? FileManager.default.removeItem(at:Snapshot.file)
   HTTPCookieStorage.shared.cookies?.forEach{HTTPCookieStorage.shared.deleteCookie($0)}
   host=""; UserDefaults.standard.removeObject(forKey:"host")
  }
- func configure(_ address:String)throws{
+ func validAddress(_ address:String)throws->String{
   let a=address.trimmingCharacters(in:.whitespacesAndNewlines)
-  guard var u=URLComponents(string:a.contains("://") ? a:"https://"+a),u.scheme=="https",!(u.host ?? "").isEmpty,u.user==nil,u.password==nil,u.query==nil,u.fragment==nil,["","/"].contains(u.path) else{throw Issue("请填写 HTTPS 服务地址，可包含端口")}
-  u.path=""
+  guard var u=URLComponents(string:a.contains("://") ? a:"https://"+a),u.scheme=="https",!(u.host ?? "").isEmpty,u.user==nil,u.password==nil,u.query==nil,["","/","/healthz","/index.html"].contains(u.path) else{throw Issue("请填写 HTTPS 服务地址，可包含端口")}
+  u.path="";u.fragment=nil
   guard let url=u.url else{throw Issue("地址无效")}
-  host=url.absoluteString
-  UserDefaults.standard.set(host,forKey:"host")
+  return url.absoluteString
+ }
+ func select(_ next:String) async throws{
+  let g=generation
+  guard let url=URL(string:next+"/healthz") else{throw Issue("地址无效")}
+  let (raw,response)=try await session.data(for:URLRequest(url:url,cachePolicy:.reloadIgnoringLocalCacheData,timeoutInterval:12))
+  guard g==generation,(response as? HTTPURLResponse)?.statusCode==200,
+    String(data:raw,encoding:.utf8)?.trimmingCharacters(in:.whitespacesAndNewlines)=="ok" else{throw Issue("没有连接到密码集，请检查网址和 Tailscale 状态")}
+  reset()
+  host=next
+  UserDefaults.standard.set(next,forKey:"host")
  }
  func perform(_ block:@escaping @MainActor () async throws->Void){
   guard !busy else{return}
   busy=true;message=""
-  Task{defer{busy=false};do{try await block()}catch{message=error.localizedDescription}}
+  Task{defer{busy=false};do{try await block()}catch let error as URLError{
+   switch error.code{
+   case .secureConnectionFailed,.serverCertificateUntrusted,.serverCertificateHasBadDate,.serverCertificateHasUnknownRoot:message="HTTPS 握手失败，请使用证书对应的域名。"
+   default:message="暂时无法连接，检查网络或 Tailscale 后重试。"
+   }
+  }catch{message=error.localizedDescription}}
  }
  func send(_ path:String,body:Data?=nil,tag:String?=nil)async throws->(Data,HTTPURLResponse){
   guard let url=URL(string:host+path) else{throw Issue("服务地址无效")}
@@ -119,7 +133,7 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
  }
  func load(code:String?=nil,silent:Bool=false)async throws{
   let g=generation
-  if !open,let bytes=try? Data(contentsOf:Snapshot.file),let cache=try? JSONDecoder().decode(Snapshot.self,from:bytes),cache.host==host{snapshot=cache}
+  if !open,snapshot==nil,let bytes=try? Data(contentsOf:Snapshot.file),let cache=try? JSONDecoder().decode(Snapshot.self,from:bytes),cache.host==host{snapshot=cache}
   if !silent{online=false}
   var received=false
   defer{if !received && g==generation{online=false}}
@@ -129,7 +143,7 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   guard let tag=h.value(forHTTPHeaderField:"ETag"),!bytes.isEmpty else{throw Issue("请确认已在网页端创建密码库")}
   let box=try JSONDecoder().decode(Box.self,from:bytes)
   if let prev=snapshot,prev.box.salt != box.salt{Quick.forget();lock()}
-  if open{data=try box.decrypt(key)}
+  if open && tag != snapshot?.tag{data=try box.decrypt(key)}
   snapshot=Snapshot(host:host,tag:tag,box:box,date:Date())
   received=true;needsCode=false;online=true
   if open{cache()}
@@ -147,16 +161,28 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   if online{cache()}
  }
  func enable()throws{guard open else{return};try Quick.enable(key)}
- func save(_ row:Row,base:String)async throws{
-  guard online,let old=snapshot,old.tag==base,var obj=data,let uid=row["uid"] as? String else{throw Issue("请刷新后重新编辑")}
-  var list=rows
-  if let i=list.firstIndex(where:{$0["uid"] as? String==uid}){list[i]=row}else{list.insert(row,at:0)}
-  obj["rows"]=list
-  let box=try old.box.encrypt(obj,key)
+ func save(_ obj:Row,base:String,newKey:Data?=nil,newSalt:Data?=nil)async throws{
+  guard open,online,let old=snapshot,old.tag==base,obj["rows"] is [Row] else{throw Issue("请重新同步后再保存")}
+  var source=old.box
+  if let salt=newSalt{source.salt=salt}
+  let box=try source.encrypt(obj,newKey ?? key)
   let g=generation
   let (_,h)=try await send("/api/vault",body:JSONEncoder().encode(box),tag:base)
   guard g==generation,let tag=h.value(forHTTPHeaderField:"ETag") else{throw Issue("请重新连接并核对保存结果")}
+  if let k=newKey{Quick.forget();key=k}
   snapshot=Snapshot(host:host,tag:tag,box:box,date:Date())
   data=obj;cache()
+ }
+ func change(_ current:String,_ next:String,base:String)async throws{
+  guard let snap=snapshot,let obj=data,next.count>=12 else{throw Issue("新密码至少 12 个字符")}
+  let g=generation
+  var salt=Data(count:16)
+  guard salt.withUnsafeMutableBytes({SecRandomCopyBytes(kSecRandomDefault,16,$0.baseAddress!)})==errSecSuccess else{throw Issue("无法生成随机数")}
+  var box=snap.box
+  box.salt=salt
+  let fresh=box
+  let pair=try await Task.detached{try (snap.box.derive(current),fresh.derive(next))}.value
+  guard g==generation,pair.0==key else{throw Issue("当前主密码不正确")}
+  try await save(obj,base:base,newKey:pair.1,newSalt:salt)
  }
 }
