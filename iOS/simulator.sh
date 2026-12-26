@@ -29,8 +29,8 @@ Path("Audit.swift").write_text(s[:start]+'''
     let check=try! result.decrypt(k)
     precondition((check["rows"] as! [Row]).count==1)
     var list=[Row]()
-    for (i,title) in ["Apple","Î¢ÐÅ","GitHub","Google","Ö§¸¶±¦","°¢ÀïÔÆ","Docker","Microsoft"].enumerated(){
-     let r:Row=["uid":String(i),"user":"hello@example.com","platform":title,"group":i%2==0 ? "¸öÈË":"¹¤×÷","pass":"example","fav":i==0,"totp":i<3 ? "JBSWY3DPEHPK3PXP":""]
+    for (i,title) in ["Apple","å¾®ä¿¡","GitHub","Google","æ”¯ä»˜å®","é˜¿é‡Œäº‘","Docker","Microsoft"].enumerated(){
+     let r:Row=["uid":String(i),"user":"hello@example.com","platform":title,"group":i%2==0 ? "ä¸ªäºº":"å·¥ä½œ","pass":"example","fav":i==0,"totp":i<3 ? "JBSWY3DPEHPK3PXP":""]
      list.append(r)
     }
     store.data=["rows":list];store.online=true
