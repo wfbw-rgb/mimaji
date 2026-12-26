@@ -69,7 +69,7 @@ private fun otp(value:String,now:Long):String=runCatching{
 }.getOrDefault("")
 
 private data class Reply(val body:String,val tag:String?,val cookie:String?)
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class,ExperimentalMaterial3Api::class)
 open class Main:ComponentActivity(){
  open fun recipient()=""
  open fun fill(user:String,pass:String){}
@@ -319,7 +319,7 @@ open class Main:ComponentActivity(){
     }},enabled=!busy){Text("连接 NAS")}
     if(host.isNotEmpty())TextButton(onClick={setup=false}){Text("取消")}
    }else{
-    Text(host,color=subdued,fontSize=14.sp)
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){Glyph("ShieldCheck",18,accent);Text(host,color=subdued,fontSize=14.sp,maxLines=2,overflow=TextOverflow.Ellipsis)}
     if(needCode){
      Input("设备访问码",code,true){code=it}
      Button(onClick={val s=code;code="";runJob{sync(s)}},enabled=!busy){Text("验证设备")}
@@ -327,7 +327,7 @@ open class Main:ComponentActivity(){
     if(box!=null){
      if(readOnly)Text("离线副本 · 只读")
      Input("主密码",pass,true){pass=it}
-     Button(onClick={unlock(pass);pass=""},enabled=!busy&&pass.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(50.dp)){Text("解锁")}
+     Button(onClick={if(pass.isEmpty())message="请输入主密码" else{unlock(pass);pass=""}},enabled=!busy,modifier=Modifier.fillMaxWidth().height(50.dp)){Text("解锁")}
      if(quick)TextButton(onClick={token=UUID.randomUUID().toString();device.verify("",token)},enabled=!busy){Text("指纹或面容解锁")}
     }
     if(readOnly)TextButton(onClick={runJob{sync()}}){Text("重新连接")}
@@ -394,6 +394,7 @@ open class Main:ComponentActivity(){
      if(inner)Round("ChevronLeft","返回"){if(!busy)back()}
      Text(when{edit!=null->if(all.any{it.text("uid")==edit.text("uid")})"编辑记录" else "新建记录";current!=null->"账号详情";tab==0->"密码集";tab==2->"密码生成器";else->tabs[tab]},Modifier.weight(1f),fontSize=if(inner)21.sp else 30.sp,lineHeight=36.sp,letterSpacing=(-.6).sp,fontWeight=FontWeight.Bold,maxLines=1)
      if(inner||tab==2)Round(if(revealed)"Eye" else "EyeOff","显示或隐藏"){revealed=!revealed}
+     if(tab==3&&!inner)Round("RefreshCw","同步",enabled=!busy){runJob{sync()}}
      if(current!=null&&edit==null)Round("Pencil","编辑",enabled=!readOnly&&!busy){editTag=tag;editing=JSONObject(current.toString())}
      if(tab==0&&!inner){
       Box{
@@ -407,7 +408,7 @@ open class Main:ComponentActivity(){
       }
       Round("Plus","新建",true,!readOnly&&!busy){editTag=tag;editing=fresh()}
      }
-     if(!inner&&(tab==1||tab==3))Round("Lock","锁定"){lock()}
+     if(!inner&&tab==1)Round("Lock","锁定"){lock()}
     }
     if(readOnly)Text("离线只读",color=subdued,fontSize=13.sp)
     when{
@@ -418,7 +419,7 @@ open class Main:ComponentActivity(){
       if(tab==0){
        Input("搜索账号、名称或网站",query){query=it}
        Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        (listOf("全部","收藏")+groups+"回收站").distinct().forEach{g->
+        (listOf("全部","收藏")+(if(filter=="回收站")listOf("回收站") else emptyList())+groups).distinct().forEach{g->
          val on=filter==g
          Row(Modifier.clip(CircleShape).background(if(on)accent else surfaceColor).clickable{filter=g}.padding(horizontal=16.dp,vertical=8.dp),horizontalArrangement=Arrangement.spacedBy(5.dp),verticalAlignment=Alignment.CenterVertically){
           val fg=if(on)MaterialTheme.colorScheme.onPrimary else LocalContentColor.current
@@ -428,7 +429,10 @@ open class Main:ComponentActivity(){
         }
        }
       }
-      LazyColumn(state=listState,contentPadding=PaddingValues(bottom=14.dp)){
+      LazyColumn(state=listState,modifier=Modifier.weight(1f,false).graphicsLayer{compositingStrategy=CompositingStrategy.Offscreen}.drawWithContent{
+       drawContent()
+       if(listState.canScrollForward)drawRect(Brush.verticalGradient(listOf(Color.Black,Color.Transparent),startY=this.size.height-30.dp.toPx(),endY=this.size.height),blendMode=BlendMode.DstIn)
+      },contentPadding=PaddingValues(bottom=14.dp)){
        if(tab==2){
         item{
          Column(Modifier.fillMaxWidth().padding(bottom=17.dp).clip(RoundedCornerShape(26.dp)).background(ocean).drawBehind{
@@ -449,7 +453,13 @@ open class Main:ComponentActivity(){
          Panel{
           Column(Modifier.padding(horizontal=18.dp,vertical=12.dp)){
            Row{Text("密码长度",Modifier.weight(1f));Text(size.toString(),color=accent,fontWeight=FontWeight.Bold)}
-           Slider(size.toFloat(),{size=it.toInt();roll()},valueRange=12f..64f)
+           Slider(value=size.toFloat(),onValueChange={if(size!=it.toInt()){size=it.toInt();roll()}},valueRange=12f..64f,
+            thumb={Box(Modifier.size(25.dp).shadow(4.dp,CircleShape).background(Color.White).border(1.dp,subdued.copy(.10f),CircleShape))},
+            track={state->
+             Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(accent.copy(.14f))){
+              Box(Modifier.fillMaxHeight().fillMaxWidth((state.value-12f)/52f).background(accent))
+             }
+            })
            DividerLine()
            Row(verticalAlignment=Alignment.CenterVertically){
             Text("包含特殊符号",Modifier.weight(1f));Switch(symbols,{symbols=it;roll()})
@@ -532,7 +542,7 @@ open class Main:ComponentActivity(){
    }
    Panel{
     Column(Modifier.padding(17.dp)){Text("服务器",color=subdued,fontSize=13.sp);Text(host)}
-    DividerLine(16);Option("RefreshCw","立即同步",0xff16a99b){runJob{sync()}}
+    DividerLine(16);Row(Modifier.fillMaxWidth().padding(16.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Glyph("Clock",19,subdued);Text("自动锁定",Modifier.weight(1f));Text((db?.optInt("timeout",5)?:5).toString()+" 分钟",color=subdued)}
    }
    Panel{
     Option("Fingerprint",if(quick)"关闭生物识别" else "启用生物识别",0xff6c60ed){if(quick){device.forget();quick=false}else{token=UUID.randomUUID().toString();device.verify(enc(key!!),token)}}
@@ -556,7 +566,7 @@ open class Main:ComponentActivity(){
    }
    if(recipient().isNotEmpty())Button(onClick={fill(r.text("user"),r.text("pass"))}){Text("填入 "+recipient())}
    Panel{
-    val active=fields.filter{(k,_)->k!="platform"&&r.text(k).isNotEmpty()}
+    val active=fields.filter{(k,_)->k!="platform"&&k!="totp"&&r.text(k).isNotEmpty()}
     for((k,t) in active){
      if(k!=active.keys.first())DividerLine(16)
      Value(t,r.text(k),k=="pass"||k=="totp")
@@ -596,5 +606,7 @@ open class Main:ComponentActivity(){
   }
  }
 }
+
+
 
 
