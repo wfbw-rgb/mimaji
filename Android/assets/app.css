@@ -2165,3 +2165,25 @@ dialog #notice {
   .input input,.input textarea,.formbody select,#query,#genName {font-size:16px}
 }
 :focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+
+/* Mobile shells own the safe-area margins. */
+:root{--blue:#2176ed;--muted:#65728a;--safe:0px;-webkit-text-size-adjust:100%}
+body,body #shell,.listpane,.gate,.phoneHead{background:#eff4fc!important}
+body #shell.gate{background:linear-gradient(#eff4fc,#e4edfc 55%,#eff4fc)!important}
+input:focus,textarea:focus,select:focus{outline:none!important;caret-color:#2176ed}
+.input>div:focus-within,.phoneHead .search:focus-within,.search:focus-within,textarea:focus,select:focus{
+ background:#fff!important;box-shadow:inset 0 0 0 1px #64799936,0 3px 12px #324e8110!important}
+@media(max-width:760px){
+ .phoneHead h1{letter-spacing:-.6px;font-weight:700}
+ .phoneHead .search{background:#dfe7f3b8;box-shadow:none;border:0}
+ .listpane .dock{background:#ffffffdb;box-shadow:0 6px 24px #2f4f8520,inset 0 1px 0 #fff}
+ .listpane .dock button.on{background:#e6f0ff;color:#186ae1}
+ .chips{scroll-padding-inline:16px}
+ .record .grow{min-width:0}
+}
+@media(max-width:760px) and (min-height:520px){
+ .phoneHead{padding-top:12px}
+ .phoneHead h1{font-size:clamp(24px,7vw,29px)}
+ .phoneHead .search{height:44px;border-radius:15px}
+}
+

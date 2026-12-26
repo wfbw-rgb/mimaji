@@ -34,12 +34,25 @@ public class Main extends Activity {
         origin=prefs.getString("origin",SETUP);
         page=new WebView(this);
         page.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
-        page.setBackgroundColor(0xffe5efff);
-        page.setOnApplyWindowInsetsListener((v,w)->{
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.setBackgroundColor(0xffeff4fc);
+        page.setBackgroundColor(0xffeff4fc);
+        frame.addView(page);
+        Window window=getWindow();
+        window.setStatusBarColor(0xffeff4fc);
+        window.setNavigationBarColor(0xffeff4fc);
+        if(Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(false);
+        frame.setOnApplyWindowInsetsListener((v,w)->{
+            if(Build.VERSION.SDK_INT>=30){
+                android.graphics.Insets in=w.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());
+                v.setPadding(in.left,in.top,in.right,in.bottom);
+                return WindowInsets.CONSUMED;
+            }
             v.setPadding(w.getSystemWindowInsetLeft(),w.getSystemWindowInsetTop(),w.getSystemWindowInsetRight(),w.getSystemWindowInsetBottom());
             return w.consumeSystemWindowInsets();
         });
-        setContentView(page);
+        setContentView(frame);
+        frame.requestApplyInsets();
         WebSettings s=page.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);

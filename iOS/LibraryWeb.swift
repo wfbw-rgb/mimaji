@@ -10,6 +10,10 @@ struct LibraryWeb:UIViewRepresentable {
   config.websiteDataStore = .nonPersistent()
   config.userContentController.addScriptMessageHandler(context.coordinator,contentWorld:.page,name:"vault")
   let web=WKWebView(frame:.zero,configuration:config)
+  let edge=UIScreenEdgePanGestureRecognizer(target:context.coordinator,action:#selector(Bridge.goBack(_:)))
+  edge.edges = .left
+  web.addGestureRecognizer(edge)
+  web.scrollView.panGestureRecognizer.require(toFail:edge)
   web.uiDelegate=context.coordinator
   web.navigationDelegate=context.coordinator
   web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -29,6 +33,12 @@ struct LibraryWeb:UIViewRepresentable {
 }
 
 @MainActor final class Bridge:NSObject,WKScriptMessageHandlerWithReply,WKNavigationDelegate,WKUIDelegate {
+ @objc func goBack(_ gesture:UIScreenEdgePanGestureRecognizer){
+  guard gesture.state == .ended,let web=gesture.view as? WKWebView,session==v.sessionID else{return}
+  let x=gesture.translation(in:web).x
+  guard x>72 || (x>24 && gesture.velocity(in:web).x>460) else{return}
+  web.evaluateJavaScript("typeof edgeBack==='function' && edgeBack()")
+ }
  static let page=Bundle.main.bundleURL.appendingPathComponent("Web/index.html")
  let v:Vault
  let session:UUID

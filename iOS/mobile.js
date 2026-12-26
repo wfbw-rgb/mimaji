@@ -113,3 +113,13 @@ openLibrary().catch(error=>{
   root.innerHTML='<main class="gatecard">'+mark+'<h1>未能打开密码库</h1>'+info(error.message)+'<button class="primary wide">返回解锁</button></main>';
   root.querySelector('button').onclick=()=>native('lock');
 });
+
+function edgeBack(){
+ if(!db||busy)return;
+ if(sheet.open)return dismiss();
+ if(opened||selectedBatch||mode===savedMode||(mode==='me'&&activePanel)){
+  navigateBack();syncBack();return;
+ }
+ if(q){q='';draw();return}
+ if(mobile.matches&&tabCode(mode)!=='home')changeTab('home');
+}
