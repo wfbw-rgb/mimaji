@@ -1,10 +1,11 @@
 #!/bin/bash
 set -eu
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 # Only disposable signing material and synthetic records on a GitHub-hosted runner.
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager --install "$image" 'platforms;android-35' 'build-tools;35.0.0' emulator >/dev/null
 echo no | avdmanager create avd -n mmj -k "$image" --force
-sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+sudo chown "$(id -un)" /dev/kvm
 "$ANDROID_HOME/emulator/emulator" -avd mmj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > "$RUNNER_TEMP/emu.log" 2>&1 &
 pid=$!
 trap 'kill "$pid" || true' EXIT
