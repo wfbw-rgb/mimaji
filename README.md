@@ -21,7 +21,7 @@ docker compose up -d
 
 ## 手机客户端
 
-在 [移动端发布页](https://github.com/yuri95162/mimaji/releases/tag/ios-1.0.1) 获取 Android APK 与需自行签名的 iOS IPA。两端都直接连接密码集的 HTTPS 服务，首次验证使用数据目录内的 access.txt。NAS 继续使用原 Docker 项目。
+在 [移动端发布页](https://github.com/yuri95162/mimaji/releases/tag/v1.0.9) 获取 Android APK 与需自行签名的 iOS IPA。两端都直接连接密码集的 HTTPS 服务，首次验证使用数据目录内的 access.txt。NAS 继续使用原 Docker 项目。
 
 - [Android 10+ 使用与构建](Android/README.md)
 - [iOS 16+ 侧载与构建](iOS/README.md)
@@ -29,7 +29,7 @@ docker compose up -d
 ## 从旧版更新
 
 1. 在「导入与备份」中下载当前加密备份，再从 NAS 单独备份原有数据。确认旧容器的 /data 使用哪个卷或主机目录。自定义挂载、证书、端口和访问码配置都要保留。
-2. 将新版部署包解压到独立目录并加载镜像。用原项目的 Compose 文件，**只把 image 改为 mimaji:1.0.9**。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
+2. 在线更新可拉取原项目的 latest。离线更新时导入发布页的 tar，将原项目的 image 设为 `ghcr.io/yuri95162/mimaji:1.0.9`。若按下文为镜像添加了本地短标签，也可使用 `mimaji:1.0.9`。在原项目目录执行 docker compose up -d。图形管理器可在原项目内修改标签并重新创建容器。禁止同时启动两个写同一数据目录的实例。不要删除旧数据卷。
 3. 重新连接时仍使用原有设备访问码和主密码。核对账号后再使用。新版本增加手动图标选择，若用早期版本重新保存数据，选择的图标可能会重置为自动。
 
 ## 手机端操作
@@ -53,15 +53,16 @@ docker compose up -d
 
 ## 快速预览
 
-使用部署包时，可在电脑上打开随附的「密码集-1.0.9-界面预览.html」。只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。正式服务的连接页也有「浏览演示库」。
+可在连接页点「浏览演示库」。其中只含虚构账号，刷新后还原。不要在演示模式输入真实凭据。
 
 ## 1　导入镜像
 
-把部署包解压到 NAS 上的独立目录。在该目录打开终端，用有 Docker 权限的账号执行以下命令。
+将发布页的 tar 放到源码中的 compose.yaml 旁。下面的命令针对首次离线安装，第二步为加载的镜像添加 compose.yaml 使用的短标签。在该目录打开终端，用有 Docker 权限的账号执行以下命令。
 
 ```sh
 sha256sum -c SHA256SUMS.txt
 docker load -i mimaji-1.0.9-linux-amd64.tar
+docker tag ghcr.io/yuri95162/mimaji:1.0.9 mimaji:1.0.9
 docker image inspect mimaji:1.0.9 --format '{{.Os}}/{{.Architecture}}'
 docker compose up -d
 docker compose ps
@@ -70,7 +71,7 @@ curl -fsS http://127.0.0.1:17890/healthz
 
 应看到 linux/amd64 和 ok。若 NAS 没有 sha256sum，可使用管理界面的校验工具。若旧版 Compose 不支持 pull_policy，导入镜像后删除 YAML 中这一行再创建项目。
 
-**图形界面**　先在 NAS 容器管理器的本地镜像页导入 tar，再用同目录的 compose.yaml 创建项目。选择“加载镜像”而非“从文件系统导入”。无需额外拉取基础镜像。界面不支持 Compose 时可使用下列等效命令，两种方式选一种。
+**图形界面**　先在 NAS 容器管理器的本地镜像页导入 tar，将 compose.yaml 的 image 改成 `ghcr.io/yuri95162/mimaji:1.0.9` 后再创建项目。选择“加载镜像”而非“从文件系统导入”。无需额外拉取基础镜像。界面不支持 Compose 时可使用下列等效命令，两种方式选一种。
 
 ```sh
 docker volume create mimaji_data
