@@ -19,6 +19,9 @@ struct LibraryWeb:UIViewRepresentable {
   web.scrollView.contentInsetAdjustmentBehavior = .never
   web.scrollView.bounces=false
   web.isOpaque=false
+  web.backgroundColor=UIColor(red:239/255,green:244/255,blue:252/255,alpha:1)
+  web.scrollView.backgroundColor=web.backgroundColor
+  web.scrollView.keyboardDismissMode = .onDrag
   web.allowsLinkPreview=false
   let page=Bridge.page
   context.coordinator.beginLoading()

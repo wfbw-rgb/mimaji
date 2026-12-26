@@ -123,3 +123,40 @@ function edgeBack(){
  if(q){q='';draw();return}
  if(mobile.matches&&tabCode(mode)!=='home')changeTab('home');
 }
+
+
+// A focused field can outlive the software keyboard, especially after Android Back.
+(()=>{
+ const viewport=window.visualViewport;
+ const html=document.documentElement;
+ let width=innerWidth,full=innerHeight,frame;
+ function update(){
+  const field=document.activeElement;
+  const editing=field?.id==='genName'||field?.id==='query';
+  if(width!==innerWidth||!editing){width=innerWidth;full=innerHeight}
+  full=Math.max(full,innerHeight);
+  const bottom=viewport?Math.min(innerHeight,viewport.offsetTop+viewport.height):innerHeight;
+  const typing=editing && full-bottom>90;
+  html.classList.toggle('typing',typing);
+  html.style.setProperty('--covered',(typing?Math.max(0,innerHeight-bottom):0)+'px');
+  if(field?.id!=='genName')return;
+  const list=document.getElementById('records');
+  if(!list)return;
+  const area=list.getBoundingClientRect();
+  const row=field.closest('.saveline').getBoundingClientRect();
+  const low=Math.min(area.bottom,bottom)-16;
+  const high=Math.max(area.top,viewport?.offsetTop||0)+8;
+  if(row.bottom>low)list.scrollTop+=row.bottom-low;
+  else if(row.top<high)list.scrollTop-=high-row.top;
+ }
+ function queue(){cancelAnimationFrame(frame);frame=requestAnimationFrame(update)}
+ function settle(){queue();setTimeout(queue,100);setTimeout(queue,360);setTimeout(queue,650)}
+ addEventListener('focusin',settle);addEventListener('focusout',settle);
+ addEventListener('resize',queue);viewport?.addEventListener('resize',queue);
+ viewport?.addEventListener('scroll',queue);
+ document.addEventListener('keydown',e=>{
+  if(e.target.id==='genName'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){
+   e.preventDefault();e.target.blur();
+  }
+ },true);
+})();

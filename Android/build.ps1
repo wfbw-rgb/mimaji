@@ -31,7 +31,7 @@ try{
  if(!(Test-Path $keystore)){
   Invoke-BuildStep "$Jdk\bin\keytool.exe" -genkeypair -keystore $keystore '-storepass:env' MMJ_SIGN -alias mimaji -keyalg RSA -keysize 3072 -validity 10950 -dname 'CN=Mimaji Personal'
  }
- Invoke-BuildStep "$bt\apksigner.bat" sign --ks $keystore --ks-pass env:MMJ_SIGN --out ..\Mimaji-1.0.3.apk "$tmp\aligned.apk"
+ Invoke-BuildStep "$bt\apksigner.bat" sign --ks $keystore --ks-pass env:MMJ_SIGN --out ..\Mimaji-1.0.4.apk "$tmp\aligned.apk"
 }finally{
  Remove-Item Env:MMJ_SIGN -ErrorAction SilentlyContinue
  Pop-Location

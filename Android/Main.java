@@ -40,6 +40,7 @@ public class Main extends Activity {
         frame.addView(page);
         Window window=getWindow();
         window.setStatusBarColor(0xffeff4fc);
+        window.setNavigationBarContrastEnforced(false);
         window.setNavigationBarColor(0xffeff4fc);
         if(Build.VERSION.SDK_INT>=30)window.setDecorFitsSystemWindows(false);
         frame.setOnApplyWindowInsetsListener((v,w)->{

@@ -16,7 +16,7 @@ function generatorUI() {
  <input id="len" type="range" min="12" max="64" value="${g.n}">
  <label class="check"><span class="grow">包含特殊符号</span><input id="symbols" type="checkbox" ${g.sym ? 'checked' : ''}></label>
  </div>
- <div class="saveline"><input id="genName" autocomplete="off" placeholder="记录名称（可选）" aria-label="记录名称" maxlength="80" value="${esc(g.name)}">${action('saveGen', '保存记录', 'primary', 'Archive')}</div>
+ <div class="saveline"><input id="genName" enterkeyhint="done" autocomplete="off" placeholder="记录名称（可选）" aria-label="记录名称" maxlength="80" value="${esc(g.name)}">${action('saveGen', '保存记录', 'primary', 'Archive')}</div>
  <p class="genhint">${demo ? '演示模式下，刷新后记录会清空。' : '只有点击保存，密码才会写入加密库。'}</p>
  </section>`;
 }
