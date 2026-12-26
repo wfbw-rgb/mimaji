@@ -1,0 +1,14 @@
+name: Android simulator smoke
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start isolated API 35 emulator and exercise signed test build
+        run: cd Android && bash simulator.sh
