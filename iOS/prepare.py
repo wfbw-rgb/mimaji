@@ -17,8 +17,10 @@ def change(file, old, new):
     target.write_text(content.replace(old, new))
 
 change("index.html", "</head>", """<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src file: 'unsafe-inline'; img-src file: data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"></head>""")
+change("index.html", '<div id="shell"></div>', '<div id="shell" class="gate"><main class="gatecard"><img class="mark" src="logo.svg" alt=""><h1>密码集</h1><p>正在打开本机密码库…</p></main></div>')
 change("index.html", "</body>", '<script src="mobile.js"></script></body>')
 change("app.js", "JSON.parse(localStorage.getItem('mimaji-event-log') || '[]')", "[]")
+change("core.js", "return normalize(await unseal(x, await derive(pass, x.salt)));", "return normalize(await native('decode',{box:x,value:pass}));")
 change("events.js", "\nboot();", "\n")
 change("views.js", "if (!crypto.subtle)", "if (!window.webkit && !crypto.subtle)")
 change("views.js", "个人版 · "+Path("../VERSION").read_text().strip(), "iOS · 1.0.1")

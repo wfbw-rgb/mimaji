@@ -105,7 +105,7 @@ async function openLibrary(){
   profile=settings;
   eventLog=await native('log');
   start(fromNative(data),null,'',profile.tag);
-  syncState(profile);logEvent('解锁密码库');
+  syncState(profile);await native('ready');logEvent('解锁密码库');
 }
 openLibrary().catch(error=>{
   root.className='gate';

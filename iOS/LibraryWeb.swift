@@ -17,6 +17,7 @@ struct LibraryWeb:UIViewRepresentable {
   web.isOpaque=false
   web.allowsLinkPreview=false
   let page=Bridge.page
+  context.coordinator.beginLoading()
   web.loadFileURL(page,allowingReadAccessTo:page.deletingLastPathComponent())
   return web
  }
@@ -31,6 +32,15 @@ struct LibraryWeb:UIViewRepresentable {
  static let page=Bundle.main.bundleURL.appendingPathComponent("Web/index.html")
  let v:Vault
  let session:UUID
+ var ready=false
+ func beginLoading(){
+  Task{[weak self] in
+   try? await Task.sleep(nanoseconds:15_000_000_000)
+   guard let bridge=self,!bridge.ready,bridge.v.open,bridge.session==bridge.v.sessionID else{return}
+   bridge.v.lock()
+   bridge.v.message="本机界面未能打开，请重新解锁"
+  }
+ }
  init(_ vault:Vault){v=vault;session=vault.sessionID}
  func webView(_ webView:WKWebView,decidePolicyFor action:WKNavigationAction,decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
   decisionHandler(action.request.url?.standardizedFileURL==Self.page.standardizedFileURL && action.targetFrame?.isMainFrame==true ? .allow:.cancel)
@@ -55,6 +65,7 @@ struct LibraryWeb:UIViewRepresentable {
    do{
     guard session==v.sessionID,v.open else{throw Issue("已锁定")}
     switch op{
+    case "ready":ready=true;replyHandler(true,nil)
     case "lock":replyHandler(true,nil);v.lock();return
     case "read","refresh":
      if op=="refresh"{
@@ -97,6 +108,13 @@ struct LibraryWeb:UIViewRepresentable {
      guard let u=URL(string:text),["https","http"].contains(u.scheme ?? ""),u.host != nil,u.user==nil,u.password==nil else{throw Issue("网址无效")}
      guard await UIApplication.shared.open(u) else{throw Issue("无法打开网站")}
      replyHandler(true,nil)
+    case "decode":
+     guard let raw=args["box"] as? Row,let salt=raw["salt"] as? String,let iv=raw["iv"] as? String,let ct=raw["ct"] as? String,
+           let s=Data(base64Encoded:salt),let i=Data(base64Encoded:iv),let c=Data(base64Encoded:ct) else{throw Issue("加密备份格式无效")}
+     let box=Box(format:"mimaji-1",salt:s,iv:i,ct:c)
+     let k=try await Task.detached{try box.derive(text)}.value
+     guard v.open,session==v.sessionID else{throw Issue("请重新解锁")}
+     replyHandler(try box.decrypt(k),nil)
     case "export":
      guard let snap=v.snapshot,let web=message.webView,let presenter=web.window?.rootViewController else{throw Issue("备份不可用")}
      let file=FileManager.default.temporaryDirectory.appendingPathComponent("密码集-\(Int(Date().timeIntervalSince1970)).json")

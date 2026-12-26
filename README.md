@@ -21,7 +21,7 @@ docker compose up -d
 
 ## 手机客户端
 
-在 [移动端发布页](https://github.com/yuri95162/mimaji/releases/tag/mobile-1.0.1) 获取 Android APK 与需自行签名的 iOS IPA。两端都直接连接密码集的 HTTPS 服务，首次验证使用数据目录内的 access.txt。NAS 继续使用原 Docker 项目。
+在 [移动端发布页](https://github.com/yuri95162/mimaji/releases/tag/ios-1.0.1) 获取 Android APK 与需自行签名的 iOS IPA。两端都直接连接密码集的 HTTPS 服务，首次验证使用数据目录内的 access.txt。NAS 继续使用原 Docker 项目。
 
 - [Android 10+ 使用与构建](Android/README.md)
 - [iOS 16+ 侧载与构建](iOS/README.md)

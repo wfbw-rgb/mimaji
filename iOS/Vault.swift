@@ -121,10 +121,13 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   r.httpBody=body
   r.httpMethod=tag != nil ? "PUT":body == nil ? "GET":"POST"
   r.setValue(tag,forHTTPHeaderField:"If-Match")
+  if r.httpMethod=="GET",path=="/api/vault",let s=snapshot,s.host==host{
+   r.setValue(s.tag,forHTTPHeaderField:"If-None-Match")
+  }
   let (bytes,resp)=try await session.data(for:r)
   guard let h=resp as? HTTPURLResponse else{throw Issue("服务响应无效")}
   switch h.statusCode{
-  case 200,204:return (bytes,h)
+  case 200,204,304:return (bytes,h)
   case 401:needsCode=true;online=false;throw Issue("请验证设备访问码")
   case 412:online=false;throw Issue("其他设备已修改密码库。请返回列表刷新，再重新编辑。")
   case 429:throw Issue("尝试过多，请稍后再试")
@@ -140,6 +143,9 @@ final class NoRedirect:NSObject,URLSessionTaskDelegate{
   if let code=code{_=try await send("/api/connect",body:Data(code.trimmingCharacters(in:.whitespacesAndNewlines).utf8))}
   let (bytes,h)=try await send("/api/vault")
   guard g==generation else{return}
+  if h.statusCode==304,snapshot != nil{
+   received=true;needsCode=false;online=true;return
+  }
   guard let tag=h.value(forHTTPHeaderField:"ETag"),!bytes.isEmpty else{throw Issue("请确认已在网页端创建密码库")}
   let box=try JSONDecoder().decode(Box.self,from:bytes)
   if let prev=snapshot,prev.box.salt != box.salt{Quick.forget();lock()}
