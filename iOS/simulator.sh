@@ -11,16 +11,16 @@ plutil -replace CFBundleIdentifier -string cn.mimaji.audit "$app/Info.plist"
 cp ../Android/native/src/main/assets/marks.json sample.json "$app/"
 python3 - <<'PY'
 from pathlib import Path
-s=Path("Mimaji.swift").read_text()
+s=Path("Mimaji.swift").read_text().replace("else if p == .active","else if false && p == .active")
 start=s.index("   .task{if !store.host.isEmpty")
 end=s.index("\n",start)
 Path("Audit.swift").write_text(s[:start]+'''
    .task{
     let shot=ProcessInfo.processInfo.environment["SHOT"] ?? ""
-    if shot=="gate"{return}
+    if shot=="gate"{UserDefaults.standard.set(shot,forKey:"ready");return}
     let sealed=try! JSONDecoder().decode(Box.self,from:Data(contentsOf:Bundle.main.url(forResource:"sample",withExtension:"json")!))
     store.snapshot=Snapshot(host:"https://example.invalid",tag:"demo",box:sealed,date:Date())
-    if shot=="unlock"{store.host="https://nas.example.com";store.online=true;return}
+    if shot=="unlock"{store.host="https://nas.example.com";store.online=true;UserDefaults.standard.set(shot,forKey:"ready");return}
     try! await store.unlock("example-only")
     let row=store.entries.first!
     precondition(row.identity=="sample" && row.str("pass")=="test-only")
@@ -37,6 +37,7 @@ Path("Audit.swift").write_text(s[:start]+'''
     }
     store.data=["rows":list];store.online=true
     store.host="https://nas.example.com"
+    UserDefaults.standard.set(shot,forKey:"ready")
     UserDefaults.standard.set("SIM_OK",forKey:"audit")
    }'''+s[end:])
 s=Path("Native.swift").read_text()
@@ -58,13 +59,18 @@ for n in {1..50}; do
  if plutil -p "$data/Library/Preferences/cn.mimaji.audit.plist" 2>/dev/null | grep -q SIM_OK; then
   echo SIM_OK
   mkdir -p "$RUNNER_TEMP/shots"
-  for shot in 0 1 2 3 detail edit gate unlock; do
+  for shot in 0 1 unlock gate detail edit 2 3; do
     if [ "$shot" != 0 ]; then
      export SIMCTL_CHILD_SHOT=$shot
      xcrun simctl launch --terminate-running-process "$target" cn.mimaji.audit -AppleLanguages "(zh-Hans)"
     fi
-    sleep 14
+    for wait in {1..55}; do
+     if [ "$(plutil -extract ready raw -o - "$data/Library/Preferences/cn.mimaji.audit.plist" 2>/dev/null || true)" = "$shot" ];then break; fi
+     sleep 1
+    done
+    sleep 7
     xcrun simctl io "$target" screenshot "$RUNNER_TEMP/shots/$shot.png"
+    if [ "$shot" == 1 ];then sleep 7; xcrun simctl io "$target" screenshot "$RUNNER_TEMP/shots/otp.png";fi
   done
   exit 0
  fi
@@ -73,6 +79,8 @@ done
 plutil -p "$data/Library/Preferences/cn.mimaji.audit.plist" || true
 xcrun simctl io "$target" screenshot "$RUNNER_TEMP/screen.png"
 exit 1
+
+
 
 
 
