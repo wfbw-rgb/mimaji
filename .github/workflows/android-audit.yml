@@ -1,14 +1,19 @@
-name: Android simulator smoke
+name: Android Compose smoke
 on: workflow_dispatch
 permissions:
   contents: read
 jobs:
-  smoke:
+  apk:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Start isolated API 34 emulator and exercise signed test build
-        run: cd Android && bash simulator.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - run: cd Android && bash native-test.sh
