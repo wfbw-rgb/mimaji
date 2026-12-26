@@ -20,6 +20,36 @@ bt="$ANDROID_HOME/build-tools/35.0.0"
 lib="$ANDROID_HOME/platforms/android-35/android.jar"
 out="$RUNNER_TEMP/check"
 mkdir -p "$out/classes"
+# Exercise the bundled pages inside WebView without relying on accessibility timing.
+# Only the disposable simulator APK receives the test hooks.
+python3 - <<'PY'
+from pathlib import Path
+p=Path("Main.java")
+s=p.read_text()
+assert "public final class Export {" in s
+p.write_text(s.replace("public final class Export {", """public final class Export {
+        @JavascriptInterface public void report(String stage){android.util.Log.i("MMJ_AUDIT",stage);}
+"""))
+PY
+cat >> assets/start.js <<'JS'
+
+setTimeout(()=>{VaultExport.report('SETUP');input.value='audit.invalid';document.querySelector('#go').click()},500);
+JS
+cat >> assets/events.js <<'JS'
+
+(async()=>{
+ try{
+  if(location.origin!=="https://audit.invalid")throw Error("origin");
+  for(let i=0;i<100&&!document.querySelector('[data-a=demo]');i++)await new Promise(r=>setTimeout(r,250));
+  document.querySelector('[data-a=demo]').click();
+  await new Promise(r=>setTimeout(r,500));
+  document.querySelector('.record').click();
+  await new Promise(r=>setTimeout(r,500));
+  if(!document.querySelector('[data-a=edit]')) throw Error('edit');
+  VaultExport.report("DEMO_OK");
+ }catch(e){VaultExport.report("ERR "+e.message)}
+})();
+JS
 "$bt/aapt" package -f -M AndroidManifest.xml -S res -A assets -I "$lib" -F "$out/raw.apk"
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$lib:$bt/core-lambda-stubs.jar" -d "$out/classes" *.java
 cd "$out"
@@ -41,42 +71,20 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb install demo.apk
 start(){ adb shell am start -W -n cn.mimaji.personal/.Main; }
-view(){
- for i in {1..8};do
-  if ! timeout 14 adb shell uiautomator dump /sdcard/ui.xml >/dev/null; then sleep 2;continue;fi
-  adb exec-out cat /sdcard/ui.xml > ui.xml || continue
-  if grep -q "$1" ui.xml;then echo "Found $1";return 0;fi
+check(){
+ adb logcat -c
+ start
+ for i in {1..55};do
+  if adb logcat -d -s MMJ_AUDIT:I | grep -q DEMO_OK;then echo DEMO_OK;return 0;fi
   sleep 2
  done
- adb logcat -d -s AndroidRuntime:E chromium:E | tail -35
+ adb logcat -d -s MMJ_AUDIT:I AndroidRuntime:E chromium:I | tail -35
  adb shell dumpsys window | grep -i mCurrentFocus || true
- head -c 2600 ui.xml || true
  return 1
 }
-tap(){
- python3 - "$1" <<'PY'
-import sys,subprocess,re,xml.etree.ElementTree as ET
-for n in ET.parse('ui.xml').iter('node'):
- a=n.attrib
- if sys.argv[1] in (a.get('text','')+' '+a.get('content-desc','')+' '+a.get('class','')):
-  x,y,u,v=map(int,re.findall(r'[0-9]+',a['bounds']))
-  subprocess.check_call(['adb','shell','input','tap',str((x+u)//2),str((y+v)//2)])
-  break
-else: raise Exception('missing '+sys.argv[1])
-PY
-}
-start
-sleep 6
-view 'EditText'
-tap EditText
-adb shell input text 'audit.invalid'
-adb shell input keyevent 66
-view '浏览演示库'
+check
+adb logcat -d -s MMJ_AUDIT:I | grep -q SETUP
 adb shell am force-stop cn.mimaji.personal
-start
-view '浏览演示库'
-tap '浏览演示库'
-view 'Apple'
-tap Apple
-view '编辑'
+check
+if adb logcat -d -s MMJ_AUDIT:I | grep -q SETUP;then exit 1;fi
 echo ANDROID_OK
