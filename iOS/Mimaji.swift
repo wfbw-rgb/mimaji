@@ -17,7 +17,9 @@ import UniformTypeIdentifiers
 }
 struct Gate:View{
  @EnvironmentObject var v:Vault
- @State var address="",password="",code=""
+ @State var address=""
+ @State var password=""
+ @State var code=""
  @State var confirm=false
  @AppStorage("quick") var quick=false
  var body:some View{
@@ -59,14 +61,16 @@ struct Entry:Identifiable{
  var id:String{str("uid")}
  func str(_ k:String)->String{row[k] as? String ?? ""}
  var name:String{str("platform").isEmpty ? str("name"):str("platform")}
- var trash:Bool{(row["trash"] as? NSNumber)?.int64Value ?? 0 > 0}
+ var trash:Bool{((row["trash"] as? NSNumber)?.int64Value ?? 0) > 0}
 }
 struct LibraryView:View{
  @EnvironmentObject var v:Vault
  @AppStorage("quick") var quick=false
  @AppStorage("mask") var mask=true
- @State var query="",group=""
- @State var fav=false,trash=false
+ @State var query=""
+ @State var group=""
+ @State var fav=false
+ @State var trash=false
  @State var edit:Entry?
  var entries:[Entry]{v.rows.map{Entry(row:$0)}.filter{e in
   e.trash==trash && (!fav || e.row["fav"] as? Bool==true) && (group.isEmpty || group==e.str("group")) && (query.isEmpty || [e.name,e.str("user"),e.str("group"),e.str("link")].joined(separator:" ").localizedCaseInsensitiveContains(query))
@@ -129,9 +133,10 @@ struct Detail:View{
  let entry:Entry
  let base:String
  @State var changes=[String:String]()
- @State var show=false,copied=false
+ @State var show=false
+ @State var copied=false
  @State var favorite:Bool?
- @State var status=""
+
  func val(_ k:String)->String{changes[k] ?? entry.str(k)}
  func field(_ k:String,_ title:String,_ secret:Bool=false)->some View{
   let b=Binding<String>(get:{val(k)},set:{changes[k]=$0})
