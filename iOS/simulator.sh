@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build an isolated simulator app. It contains only a synthetic, offline vault.
-set -eu
+set -eux
 target="$(xcrun simctl list devices available -j | python3 -c 'import json,sys;print(next(d["udid"] for ver,devices in json.load(sys.stdin)["devices"].items() if "iOS" in ver for d in devices if d["name"].startswith("iPhone")))' )"
 xcrun simctl boot "$target" || true
 app="$RUNNER_TEMP/Mimaji.app"
@@ -39,8 +39,9 @@ codesign --force --sign - "$app"
 xcrun simctl bootstatus "$target" -b
 xcrun simctl install "$target" "$app"
 xcrun simctl launch "$target" cn.mimaji.audit
-for n in {1..35}; do
- if xcrun simctl spawn "$target" defaults read cn.mimaji.audit events 2>/dev/null | grep -q SIM_OK; then echo SIM_OK; exit 0; fi
+data=$(xcrun simctl get_app_container "$target" cn.mimaji.audit data)
+for n in {1..50}; do
+ if plutil -p "$data/Library/Preferences/cn.mimaji.audit.plist" 2>/dev/null | grep -q SIM_OK; then echo SIM_OK; exit 0; fi
  sleep 1
 done
 xcrun simctl io "$target" screenshot "$RUNNER_TEMP/screen.png"
