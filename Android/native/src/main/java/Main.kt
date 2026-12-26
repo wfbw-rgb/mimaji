@@ -100,11 +100,11 @@ open class Main:ComponentActivity(){
  override fun onStop(){super.onStop();lock()}
  override fun onUserInteraction(){super.onUserInteraction();last=System.currentTimeMillis()}
  override fun onCreate(state:Bundle?){
-  super.onCreate(state);enableEdgeToEdge()
+  super.onCreate(state);enableEdgeToEdge();window.isNavigationBarContrastEnforced=false
   window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
   host=prefs.getString("origin","").orEmpty()
   if(host=="https://setup.invalid")host=""
-  device=Device(this,host);quick=device.enabled()
+  device=Device(this,host);quick=host.isNotEmpty()&&device.enabled()
   if(host.isNotEmpty()){cache();runJob{sync()}}
   setContent{
    MaterialTheme(colorScheme=if(isSystemInDarkTheme())darkColorScheme(primary=Color(0xff96beff)) else lightColorScheme(primary=Color(0xff1865d7),background=Color(0xffeff4fc))){
@@ -297,7 +297,7 @@ open class Main:ComponentActivity(){
   var setup by remember{mutableStateOf(host.isEmpty())}
   var code by remember{mutableStateOf("")}
   var pass by remember{mutableStateOf("")}
-  Column(Modifier.safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp,Alignment.CenterVertically)){
+  Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp,Alignment.CenterVertically)){
    Column(Modifier.widthIn(max=420.dp).fillMaxWidth().clip(RoundedCornerShape(34.dp)).background(surfaceColor.copy(.64f)).padding(horizontal=22.dp,vertical=30.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(15.dp)){
    Jewel(82)
    Text(if(setup)"连接密码集" else "密码集",fontSize=28.sp,fontWeight=FontWeight.Bold)
@@ -327,7 +327,7 @@ open class Main:ComponentActivity(){
     if(box!=null){
      if(readOnly)Text("离线副本 · 只读")
      Input("主密码",pass,true){pass=it}
-     Button(onClick={unlock(pass);pass=""},enabled=!busy&&pass.isNotEmpty(),modifier=Modifier.fillMaxWidth()){Text("解锁")}
+     Button(onClick={unlock(pass);pass=""},enabled=!busy&&pass.isNotEmpty(),modifier=Modifier.fillMaxWidth().height(50.dp)){Text("解锁")}
      if(quick)TextButton(onClick={token=UUID.randomUUID().toString();device.verify("",token)},enabled=!busy){Text("指纹或面容解锁")}
     }
     if(readOnly)TextButton(onClick={runJob{sync()}}){Text("重新连接")}
@@ -596,3 +596,5 @@ open class Main:ComponentActivity(){
   }
  }
 }
+
+

@@ -26,7 +26,7 @@ python3 - <<'PY'
 from pathlib import Path
 p=Path('src/main/java/Main.kt')
 s=p.read_text().replace('  setContent{','''  box=JSONObject(assets.open("sample.json").bufferedReader().use{it.readText()})
-  host="https://nas.example.com";readOnly=false
+  host="https://nas.example.com";readOnly=false;quick=false
   when(intent.getStringExtra("shot")){
     "gate"->{host="";box=null}
     "unlock"->{}
@@ -43,7 +43,7 @@ s=p.read_text().replace('  setContent{','''  box=JSONObject(assets.open("sample.
   if(intent.getStringExtra("shot")=="edit")editing=arr.getJSONObject(0)
   key=k;db=data;''')
 # Only the isolated sample build permits screenshots.
-s=s.replace('window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)','').replace('var tab by remember{mutableIntStateOf(0)}','var tab by remember{mutableIntStateOf(intent.getStringExtra("shot")?.toIntOrNull()?:0)}')
+s=s.replace('else if(!busy&&!readOnly&&editing==null)runJob{sync()}','').replace('window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)','').replace('var tab by remember{mutableIntStateOf(0)}','var tab by remember{mutableIntStateOf(intent.getStringExtra("shot")?.toIntOrNull()?:0)}')
 p.write_text(s)
 PY
 gradle assembleDebug --max-workers=3
@@ -56,8 +56,15 @@ adb shell input keyevent 82
 adb install --no-incremental build/outputs/apk/debug/*.apk
 for i in 0 1 2 3 detail edit gate unlock;do
  adb shell am force-stop cn.mimaji.personal
+ adb logcat -c
  adb shell am start -W -n cn.mimaji.personal/.Main --es shot "$i"
- sleep 5
+ if [[ "$i" != gate && "$i" != unlock ]];then
+  for delay in {1..30};do
+    if timeout 5 adb logcat -d -s MMJ:I | grep -q DECRYPT_OK; then break;fi
+    sleep 1
+  done
+ fi
+ sleep 4
  adb exec-out screencap -p > "$RUNNER_TEMP/shots/$i.png"
  if [ "$i" == 0 ];then
   timeout 10 adb logcat -d -s MMJ:I AndroidRuntime:E | tee result.log
@@ -67,3 +74,5 @@ for i in 0 1 2 3 detail edit gate unlock;do
  fi
 done
 echo COMPOSE_OK
+
+
