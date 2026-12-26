@@ -19,6 +19,13 @@ docker compose up -d
 
 首次安装后按第 2、3 节设置 HTTPS 和设备访问码。更新已有实例时请先阅读下节。
 
+## 手机客户端
+
+在 [移动端发布页](https://github.com/yuri95162/mimaji/releases/tag/mobile-1.0.1) 获取 Android APK 与需自行签名的 iOS IPA。两端都直接连接密码集的 HTTPS 服务，首次验证使用数据目录内的 access.txt。NAS 继续使用原 Docker 项目。
+
+- [Android 10+ 使用与构建](Android/README.md)
+- [iOS 16+ 侧载与构建](iOS/README.md)
+
 ## 从旧版更新
 
 1. 在「导入与备份」中下载当前加密备份，再从 NAS 单独备份原有数据。确认旧容器的 /data 使用哪个卷或主机目录。自定义挂载、证书、端口和访问码配置都要保留。

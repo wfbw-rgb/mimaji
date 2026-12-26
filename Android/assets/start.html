@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css">
+<style>
+.gatecard{padding:32px 24px;box-shadow:0 20px 64px #244e9e20,inset 0 1px 1px white}
+.gatecard .mark{width:84px;filter:drop-shadow(0 9px 12px #166adb33)}
+.gatecard label{text-align:left}
+.gatecard p{margin-bottom:22px}
+.gatecard .note{border-top:1px solid #1a42821a;text-align:left;margin:18px 0 0;padding-top:16px;font-size:13px;line-height:1.7}
+.gatecard strong{color:#243f68;display:block;margin-bottom:3px}
+</style></head>
+<body><div class="gate"><main class="gatecard"><img src="logo.svg" class="mark" alt=""><h1>密码集</h1><p>连接 NAS，在手机和电脑间同步密码</p>
+<label class="input"><span>密码集服务地址</span><div><input type="url" id="url" placeholder="https://vault.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div></label>
+<div class="error" role="alert"></div><button class="primary wide" id="go">连接密码库</button>
+<p class="note"><strong>在哪里找到地址？</strong>填写电脑上打开密码集的 HTTPS 地址，可包含端口。请使用手机信任的证书。绿联管理页面的地址无法用于同步。</p>
+<small>Android · 1.0.1</small></main></div><script src="start.js"></script></body></html>

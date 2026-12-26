@@ -37,6 +37,7 @@
 !/iOS/*.swift
 !/iOS/Info.plist
 !/iOS/build.sh
+!/iOS/README.md
 !/Android/
 !/Android/**
 *.apk

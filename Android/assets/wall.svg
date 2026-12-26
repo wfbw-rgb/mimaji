@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1150" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="base" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#96d8ff"/><stop offset=".34" stop-color="#d6ecff"/><stop offset=".66" stop-color="#c0bbfc"/><stop offset="1" stop-color="#f7c9ec"/></linearGradient>
+ <linearGradient id="a" x1=".12" y1=".2" x2=".88" y2=".84"><stop stop-color="#628ef7"/><stop offset=".27" stop-color="#abe5ff"/><stop offset=".51" stop-color="#a6c1fc"/><stop offset=".89" stop-color="#fff3fb"/></linearGradient>
+ <linearGradient id="b" x1=".34" y1="0" x2=".68" y2="1"><stop stop-color="#f6fdff"/><stop offset=".3" stop-color="#8abaff"/><stop offset=".76" stop-color="#7886ff"/><stop offset="1" stop-color="#b5b4fd"/></linearGradient>
+ <linearGradient id="c" x1=".6" y1=".05" x2=".45" y2=".94"><stop stop-color="#ffdfed"/><stop offset=".44" stop-color="#d4c5ff"/><stop offset="1" stop-color="#769bf8"/></linearGradient>
+ <radialGradient id="r" cx=".19" cy=".08" r=".76"><stop stop-color="white" stop-opacity=".97"/><stop offset=".6" stop-color="#d5fbff" stop-opacity=".1"/><stop offset="1" stop-color="white" stop-opacity=".46"/></radialGradient>
+ <filter id="f" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="42"/></filter>
+</defs>
+<rect width="1700" height="1150" fill="url(#base)"/>
+<path fill="url(#a)" d="M0 850C570 900 740 140 1330 0H850C410 75 275 508 0 535Z"/>
+<path fill="url(#b)" d="M0 174C220 377 325 921 936 728S1636 430 1700 480V1150H0Z"/>
+<path fill="#5363ed" opacity=".5" filter="url(#f)" d="M0 360C230 483 145 875 602 907Q48 1061 0 708Z"/>
+<path fill="url(#c)" d="M351 1150C689 619 1061 689 1413 332Q1635 112 1700 134V1150Z"/>
+<path fill="#e1f7ff" filter="url(#f)" opacity=".75" d="M-100 553Q284 1188 823 786Q530 1204 286 1172Z"/>
+<path fill="url(#r)" stroke="white" stroke-opacity=".35" stroke-width="3" d="M-35 707C399 1503 690 983 1061 729C1352 528 1617 643 1750 825V1160H-35Z"/>
+<path fill="url(#r)" d="M738 -30C437 68 341 297 -40 365V-40ZM933 1192C1304 1100 1439 808 1750 885L1749 1184Z"/>
+<path d="M1389 1204Q1557 1083 1623 816T1774 515" fill="none" stroke="#a788f4" stroke-width="125" opacity=".65" filter="url(#f)"/>
+</svg>
