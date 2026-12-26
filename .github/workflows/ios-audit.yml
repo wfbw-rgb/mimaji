@@ -4,15 +4,15 @@ permissions:
   contents: read
 jobs:
   smoke:
-    runs-on: macos-15
-    timeout-minutes: 15
+    runs-on: macos-15-intel
+    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: cd iOS && bash simulator.sh
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: simulator
-          path: ${{ runner.temp }}/screen.png
+          path: ${{ runner.temp }}/shots/

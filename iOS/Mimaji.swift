@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
     if phase != .active{
      Color(uiColor:.systemBackground).ignoresSafeArea().overlay(Image(systemName:"lock.fill").font(.largeTitle))
     }
-   }.environmentObject(store).preferredColorScheme(.light)
+   }.environmentObject(store)
    .onChange(of:phase){p in
     if p == .background{store.lock()}
     else if p == .active && !store.host.isEmpty && !store.busy && !store.open && store.snapshot != nil{
@@ -41,24 +41,21 @@ struct Gate:View{
  var body:some View{
   GeometryReader{geo in
    ZStack{
-    LinearGradient(colors:[Color(red:0.79,green:0.93,blue:1),Color(red:0.69,green:0.79,blue:1),Color(red:0.91,green:0.9,blue:1)],startPoint:.topLeading,endPoint:.bottomTrailing).ignoresSafeArea()
-    Circle().fill(.white.opacity(0.32)).frame(width:520,height:520).blur(radius:32).offset(x:180,y:-320).allowsHitTesting(false)
+    Sky()
     ScrollView{
      VStack(spacing:18){
       VStack(spacing:16){
-       if let image=UIImage(named:"Icon60"){
-        Image(uiImage:image).resizable().frame(width:76,height:76).clipShape(RoundedRectangle(cornerRadius:20)).shadow(color:.blue.opacity(0.23),radius:14,y:8)
-       }
+       Jewel(size:84).padding(.bottom,5)
        Text(title).font(.system(size:29,weight:.bold,design:.rounded))
        if adding{setup}else{login}
        if v.busy{ProgressView().tint(.blue)}
        if !v.message.isEmpty{Text(v.message).font(.footnote).foregroundColor(.red).multilineTextAlignment(.center)}
       }
       .disabled(v.busy).padding(24).padding(.vertical,8)
-      .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:34,style:.continuous))
-      .overlay(RoundedRectangle(cornerRadius:34,style:.continuous).stroke(.white.opacity(0.85)))
+      .background(Color(uiColor:.secondarySystemGroupedBackground).opacity(0.67),in:RoundedRectangle(cornerRadius:34,style:.continuous))
+      .overlay(RoundedRectangle(cornerRadius:34,style:.continuous).stroke(.white.opacity(0.32)))
       .shadow(color:.indigo.opacity(0.13),radius:30,y:16)
-      Text("密码集   ·   iOS 2.0.0").font(.caption).foregroundStyle(.secondary)
+      Text("密码集   ·   iOS 2.0.1").font(.caption).foregroundStyle(.secondary)
      }.frame(maxWidth:420).padding(20).frame(maxWidth:.infinity,minHeight:geo.size.height)
     }.scrollDismissesKeyboard(.interactively)
    }.frame(width:geo.size.width,height:geo.size.height).clipped()
@@ -82,7 +79,7 @@ struct Gate:View{
  }
  var setup:some View{
   VStack(alignment:.leading,spacing:14){
-   Text("服务地址仅需填写一次，之后自动连接。").font(.subheadline).foregroundStyle(.secondary)
+   Text("首次连接后，会记住这台服务器。").font(.subheadline).foregroundStyle(.secondary)
    Text("服务器名称").font(.caption.bold()).foregroundStyle(.secondary)
    TextField("我的 NAS",text:$name).modifier(InputCard())
    Text("密码集 HTTPS 地址").font(.caption.bold()).foregroundStyle(.secondary)
@@ -102,7 +99,7 @@ struct Gate:View{
     HStack{Circle().fill(v.online ? Color.green:Color.orange).frame(width:8,height:8)
      Text(serverName).lineLimit(1)
      Image(systemName:details ? "chevron.up":"chevron.down").font(.caption2)
-    }.font(.subheadline.weight(.medium)).padding(.horizontal,14).padding(.vertical,8).background(.white.opacity(0.6),in:Capsule())
+    }.font(.subheadline.weight(.medium)).padding(.horizontal,14).padding(.vertical,8).background(Color(uiColor:.secondarySystemGroupedBackground),in:Capsule())
    }
    if details{Text(v.host).font(.footnote).textSelection(.enabled).foregroundStyle(.secondary)}
    if v.needsCode{
@@ -129,7 +126,7 @@ struct Gate:View{
  }
 }
 struct InputCard:ViewModifier{
- func body(content:Content)->some View{content.padding(14).background(.white.opacity(0.76),in:RoundedRectangle(cornerRadius:16))}
+ func body(content:Content)->some View{content.padding(14).background(Color(uiColor:.secondarySystemGroupedBackground),in:RoundedRectangle(cornerRadius:16))}
 }
 struct Primary:ButtonStyle{
  @Environment(\.isEnabled) var enabled
