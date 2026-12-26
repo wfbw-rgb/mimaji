@@ -58,7 +58,7 @@ struct Gate:View{
       .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:34,style:.continuous))
       .overlay(RoundedRectangle(cornerRadius:34,style:.continuous).stroke(.white.opacity(0.85)))
       .shadow(color:.indigo.opacity(0.13),radius:30,y:16)
-      Text("密码集   ·   iOS 1.0.1").font(.caption).foregroundStyle(.secondary)
+      Text("密码集   ·   iOS 1.0.2").font(.caption).foregroundStyle(.secondary)
      }.frame(maxWidth:420).padding(20).frame(maxWidth:.infinity,minHeight:geo.size.height)
     }.scrollDismissesKeyboard(.interactively)
    }.frame(width:geo.size.width,height:geo.size.height).clipped()

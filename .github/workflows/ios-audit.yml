@@ -1,0 +1,18 @@
+name: iOS simulator smoke
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cd iOS && bash simulator.sh
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator
+          path: ${{ runner.temp }}/screen.png

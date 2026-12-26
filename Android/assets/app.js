@@ -24,7 +24,11 @@ let db = null,
   failed = null,
   toastTimer,
   refreshing = false;
-let eventLog = JSON.parse(localStorage.getItem('mimaji-event-log') || '[]');
+let eventLog = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('mimaji-event-log') || '[]');
+  if (Array.isArray(saved)) eventLog=saved.filter(x=>x && typeof x.type==='string').slice(0,300);
+} catch {}
 function logEvent(type, result = '成功') {
   eventLog.unshift({ time: new Date().toISOString(), type, result });
   eventLog = eventLog.slice(0, 300);
@@ -320,7 +324,9 @@ function lock() {
   clearTimeout(pressTimer);
   touch = null;
   const isDemo = demo;
-  if (!demo && dirty && editorSource && $('#platform')) holdEditor();
+  if (!demo && dirty && editorSource && $('#platform')) {
+    try { holdEditor(); } catch { draftBox=null; }
+  }
   epoch++;
   dismiss(true);
   db = key = null;
@@ -411,7 +417,7 @@ async function refresh(manual = false) {
     } else if (manual) toast('已是最新版本');
     sync = '已同步';
   } catch (e) {
-    if (epoch === token) {
+    if (epoch === token && prev === etag && !busy && !sheet.open && !failed) {
       sync = '连接中断';
       if (e.status === 401) {
         lock();

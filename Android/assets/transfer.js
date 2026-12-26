@@ -170,7 +170,7 @@ function doBatch(a) {
   modal(
     msg,
     info('将对选中的 ' + ids.size + ' 条记录执行操作。') +
-      (a === 'batchGroup' ? input('dest', '分组名称', '', '留空移出分组') : ''),
+      (a === 'batchGroup' ? input('dest', '分组名称', '', '选择或输入新分组，留空移出分组').replace('<input ', '<input list="knownGroups" ') + '<datalist id="knownGroups">'+groupNames().map(g=>'<option value="'+esc(g)+'"></option>').join('')+'</datalist>' : ''),
     action('ok', '确定'),
     () =>
       commit(
@@ -244,6 +244,7 @@ function holdEditor() {
   const choice=val('groupChoice');
   r.group=choice==='__new_group__'?val('newGroup').trim():choice.slice(6);
   r.icon = val('brandId');
+  if ($('#removeLegacy')?.checked){r.refs=[];r.legacyRaw=''}
   r.fields = $$('.custom').map((n) => ({
     name: n.querySelector('input').value,
     value: n.querySelector('textarea').value,

@@ -24,7 +24,11 @@ let db = null,
   failed = null,
   toastTimer,
   refreshing = false;
-let eventLog = JSON.parse(localStorage.getItem('mimaji-event-log') || '[]');
+let eventLog = [];
+try {
+  const saved = JSON.parse(localStorage.getItem('mimaji-event-log') || '[]');
+  if (Array.isArray(saved)) eventLog=saved.filter(x=>x && typeof x.type==='string').slice(0,300);
+} catch {}
 function logEvent(type, result = '成功') {
   eventLog.unshift({ time: new Date().toISOString(), type, result });
   eventLog = eventLog.slice(0, 300);
@@ -226,7 +230,7 @@ function gate(stage = 'connect', error = '') {
  ${blocked ? info('当前连接不支持安全加密。请在 NAS 上配置受信任的 HTTPS 反向代理。') : retry ? '' : input('master', connect ? '设备访问码' : '主密码', '', create ? '至少 12 个字符' : connect ? '数据目录中的 access.txt' : '输入主密码', 'password')}
  ${create ? input('repeat', '确认主密码', '', '再次输入主密码', 'password') + info('主密码只在本机使用，遗忘后无法找回。创建后可导入钥集旧版。') : ''}
  <div class="error">${esc(error)}</div>${blocked ? '' : action(retry ? 'retry' : 'submit', retry ? '重新连接' : connect ? '连接 NAS' : create ? '创建密码库' : '解锁', 'primary wide', retry ? 'RefreshCw' : connect ? 'ArrowRight' : 'LockKeyhole', stage)}
- ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.8</small></main>`;
+ ${action('demo', '浏览演示库', 'quiet wide', 'LayoutGrid')}<small>密码集 1.0.9</small></main>`;
   if (!mobile.matches) $('#master')?.focus();
 }
 async function boot() {
@@ -307,7 +311,9 @@ function lock() {
   clearTimeout(pressTimer);
   touch = null;
   const isDemo = demo;
-  if (!demo && dirty && editorSource && $('#platform')) holdEditor();
+  if (!demo && dirty && editorSource && $('#platform')) {
+    try { holdEditor(); } catch { draftBox=null; }
+  }
   epoch++;
   dismiss(true);
   db = key = null;
@@ -393,7 +399,7 @@ async function refresh(manual = false) {
     } else if (manual) toast('已是最新版本');
     sync = '已同步';
   } catch (e) {
-    if (epoch === token) {
+    if (epoch === token && prev === etag && !busy && !sheet.open && !failed) {
       sync = '连接中断';
       if (e.status === 401) {
         lock();

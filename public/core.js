@@ -80,6 +80,7 @@ function empty() {
     state: '',
     fav: false,
     fields: [],
+    legacyRaw: '',
     refs: [],
     history: [],
     changed: 0,

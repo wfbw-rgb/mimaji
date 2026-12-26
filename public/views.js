@@ -153,7 +153,7 @@ function field(d, k, t, secret = false, href = '') {
   const target = k === 'link' ? siteFor(d) : '';
   const inferred = !v && !!target;
   if (inferred) v = target;
-  if (!v || (typeof v === 'string' && !v.trim())) return '';
+  if (!v || ((k.startsWith('refs') || k === 'legacyRaw') && !v.trim())) return '';
   let hidden = db.privacy,
     mask = hidden ? '••••••••••••' : esc(v);
   let openable = !hidden && !!(target || websiteUrl(href));
@@ -192,7 +192,7 @@ function detail() {
     { active: '可用', used: '已用', off: '停用' }[d.state],
   ].filter(Boolean);
   scroll.innerHTML = `<div class="detailwrap">
- <div class="hero">${tile(d)}<h2>${esc(label(d))}</h2>${d.name && d.platform !== d.name ? '<p>' + esc(d.name) + '</p>' : ''}<div class="tags">${tags.map((t, i) => '<span>' + (d.group && !i ? I('Folder', 13) : I('Tag', 12)) + esc(t) + '</span>').join('')}</div></div>
+ <div class="hero">${tile(d)}<h2>${esc(label(d))}</h2>${!db.privacy && d.name && d.platform !== d.name ? '<p>' + esc(d.name) + '</p>' : ''}<div class="tags">${tags.map((t, i) => '<span>' + (d.group && !i ? I('Folder', 13) : I('Tag', 12)) + esc(t) + '</span>').join('')}</div></div>
  ${creds ? '<div class="card">' + creds + '</div>' : ''}
  ${d.totp ? `<div class="card"><div class="field otp"><div class="grow"><small>动态验证码</small><b ${db.privacy ? '' : 'data-code="' + d.uid + '"'}>${db.privacy ? '••• •••' : '—'}</b></div><i class="ring"></i>${btn('code', 'Copy', '复制验证码')}</div></div>` : ''}
  ${extras ? '<div class="card">' + extras + '</div>' : ''}
@@ -263,7 +263,7 @@ function settings() {
   const legacyCount = legacyInfoCount();
   modal(
     '设置',
-    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.8</small></div>` +
+    `<div class="settinglogo">${mark}<b>密码集</b><small>个人版 · 1.0.9</small></div>` +
       select(
         'timeout',
         '闲置自动锁定',

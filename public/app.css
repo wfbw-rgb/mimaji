@@ -2150,3 +2150,18 @@ dialog #notice {
     padding: 8px;
   }
 }
+
+@media (min-width:761px) and (max-width:1200px) {
+  .listhead:not(.phoneHead) .spaced {gap:4px}
+  .listhead:not(.phoneHead) h1 {font-size:20px}
+  .listhead:not(.phoneHead) .spaced:has([data-a=clearTrash]) #count {display:none}
+}
+@media (max-width:360px) {
+  .toolbar {gap:3px;padding-inline:8px}
+  .toolbar .pill {padding-inline:9px}
+  .toolbar [data-a=edit] .ico {display:none}
+}
+@media (pointer:coarse) {
+  .input input,.input textarea,.formbody select,#query,#genName {font-size:16px}
+}
+:focus-visible {outline:2px solid var(--blue);outline-offset:2px}

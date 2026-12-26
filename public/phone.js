@@ -24,7 +24,7 @@ function renderRoll() {
   const g = genState,
     el = $('#generated');
   if (!g || !el) return;
-  el.innerHTML = Array.from(
+  el.innerHTML = db.privacy ? '••••••••••••' : Array.from(
     g.value,
     (c) => `<span class="${/\d/.test(c) ? 'num' : /[a-z]/i.test(c) ? '' : 'punct'}">${esc(c)}</span>`,
   ).join('');

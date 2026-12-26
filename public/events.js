@@ -11,7 +11,7 @@ function edit(d = empty(), isNew = false) {
   if (isNew && mode.startsWith('g:')) d.group = mode.slice(2);
   const groupChoices = [
     ['', '不分组'],
-    ...groupNames().map((v) => ['group:' + v, v]),
+    ...Array.from(new Set([...groupNames(),d.group].filter(Boolean))).map((v) => ['group:' + v, v]),
     ['__new_group__', '＋ 新建分组…'],
   ];
   modal(
@@ -65,7 +65,8 @@ function edit(d = empty(), isNew = false) {
       d.fields.map(custom).join('') +
       '</div>' +
       action('addField', '自定义字段', 'quiet', 'Plus') +
-      '</details>',
+      '</details>' +
+      (d.legacyRaw || d.refs.length ? '<label class="check danger"><input type="checkbox" id="removeLegacy">保存时移除此条原始说明与关联信息</label>' : ''),
     action('close', '取消', 'secondary') + action('ok', '保存'),
     async () => {
       let r = { ...d, changed: now() };
@@ -92,16 +93,12 @@ function edit(d = empty(), isNew = false) {
       r.icon = val('brandId');
       r.note = val('note');
       r.pass = val('pass');
+      if ($('#removeLegacy')?.checked){r.refs=[];r.legacyRaw=''}
       need(r.platform, '请填写名称');
       if (r.link && r.link !== d.link) {
-        let u;
-        try {
-          u = new URL(r.link);
-        } catch {}
-        need(
-          u && ['https:', 'http:'].includes(u.protocol) && !u.username && !u.password,
-          '网站须以 https:// 或 http:// 开头且不包含账号密码',
-        );
+        const url = websiteUrl(r.link);
+        need(url, '请输入网址或 IP:端口，地址中不能包含账号密码');
+        r.link = url;
       }
       if (r.totp && r.totp !== d.totp)
         try {
@@ -179,7 +176,7 @@ async function copy(text, token = epoch, record = null, what = '') {
   try {
     await navigator.clipboard.writeText(text);
     if (token === epoch) {
-        if (a === 'submit' && b?.dataset?.v) logEvent({ connect: '设备认证', create: '创建主密码', unlock: '解锁密码库' }[b.dataset.v] || '登录', '失败');
+
       if (record) recent.set(record.uid, now());
       toast(what ? what + '已复制' : '已复制到剪贴板');
     }
@@ -484,7 +481,7 @@ async function run(a, v, b) {
       );
     case 'duplicate':
       return edit(
-        { ...d, uid: uid(), name: (d.name || d.platform) + ' 副本', refs: [], history: [], fav: false },
+        { ...d, uid: uid(), name: (d.name || d.platform) + ' 副本', legacyRaw: '', refs: [], history: [], fav: false },
         true,
       );
     case 'trash':
@@ -546,6 +543,8 @@ document.addEventListener('click', async (e) => {
   try {
     await run(a, b.dataset.v, b);
   } catch (error) {
+    if (token === epoch && a === 'submit')
+      logEvent({connect:'设备认证',create:'创建主密码',unlock:'解锁密码库',offline:'离线解锁'}[b.dataset.v] || '登录', '失败');
     if (token === epoch && error.status === 401 && a === 'submit' && b.dataset.v !== 'connect') {
       gate('connect');
       return;
