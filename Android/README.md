@@ -1,3 +1,5 @@
+[2.0.0 双端原生预览版使用和构建指南](native/README.md)。以下移动端说明适用于 1.x 版本。
+
 # 密码集 Android 1.0.4
 
 Android 10 及以上，请使用更新过的 Android System WebView。客户端使用本地网页资源和 Android WebView，与密码集 1.0.9 共用 NAS 接口。APK 和 Docker 各自升级。
